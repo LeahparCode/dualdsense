@@ -87,6 +87,8 @@ internal abstract class Page : UserControl
     {
         base.OnHandleCreated(e);
         Reload();
+        // Toda seção abre do topo.
+        BeginInvoke(() => AutoScrollPosition = Point.Empty);
     }
 
     private void OnSettingsChanged()

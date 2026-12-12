@@ -212,6 +212,10 @@ internal sealed class MainForm : Form
         _content.ResumeLayout();
         _pageTitle.Text = _page.Title;
         _page.Tick();
+
+        // O foco fica no item do menu (como numa aba), e não no primeiro botão da página,
+        // senão o WinForms rola a página e esconde o topo.
+        ActiveControl = _nav[index].Button;
     }
 
     private void LoadProfiles()
