@@ -8,15 +8,15 @@ namespace DualDsense.Core.Triggers;
 /// </summary>
 public sealed record TriggerConfig
 {
-    public TriggerMode Mode { get; init; } = TriggerMode.Normal;
+    public TriggerMode Mode { get; set; } = TriggerMode.Normal;
 
     /// <summary>Usado só com <see cref="TriggerMode.CustomTriggerValue"/>.</summary>
-    public CustomTriggerMode CustomMode { get; init; } = CustomTriggerMode.Off;
+    public CustomTriggerMode CustomMode { get; set; } = CustomTriggerMode.Off;
 
     /// <summary>Parâmetros do modo (ex.: Resistance = [início, força]). Ver <see cref="TriggerModeInfo"/>.</summary>
-    public double[] Parameters { get; init; } = [];
+    public double[] Parameters { get; set; } = [];
 
-    public static TriggerConfig Normal { get; } = new();
+    public static TriggerConfig Normal => new();
 
     public static TriggerConfig Of(TriggerMode mode, params double[] parameters) => new() { Mode = mode, Parameters = parameters };
 

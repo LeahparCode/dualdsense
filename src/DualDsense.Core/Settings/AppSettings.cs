@@ -7,33 +7,33 @@ namespace DualDsense.Core.Settings;
 /// <summary>Um perfil: tudo o que muda de jogo para jogo.</summary>
 public sealed record Profile
 {
-    public string Name { get; init; } = "Padrão";
+    public string Name { get; set; } = "Padrão";
 
-    public TriggerConfig LeftTrigger { get; init; } = TriggerConfig.Normal;
-    public TriggerConfig RightTrigger { get; init; } = TriggerConfig.Normal;
+    public TriggerConfig LeftTrigger { get; set; } = TriggerConfig.Normal;
+    public TriggerConfig RightTrigger { get; set; } = TriggerConfig.Normal;
 
     /// <summary>Cor da barra de luz em hexadecimal, ex.: "#0070F3".</summary>
-    public string LightColor { get; init; } = "#2F6BFF";
+    public string LightColor { get; set; } = "#2F6BFF";
 
     /// <summary>A barra de luz mostra a bateria (verde → vermelho) em vez da cor escolhida.</summary>
-    public bool LightShowsBattery { get; init; }
+    public bool LightShowsBattery { get; set; }
 
     /// <summary>Jogador 1 a 4, 5 = todos acesos, 0 = apagados.</summary>
-    public int PlayerNumber { get; init; } = 1;
-    public LedBrightness LedBrightness { get; init; } = LedBrightness.High;
-    public MicLedMode MicLed { get; init; } = MicLedMode.Off;
+    public int PlayerNumber { get; set; } = 1;
+    public LedBrightness LedBrightness { get; set; } = LedBrightness.High;
+    public MicLedMode MicLed { get; set; } = MicLedMode.Off;
 
-    public EmulationMode Emulation { get; init; } = EmulationMode.Xbox360;
+    public EmulationMode Emulation { get; set; } = EmulationMode.Xbox360;
 
     /// <summary>Zona morta dos analógicos, de 0 a 0,5.</summary>
-    public double LeftDeadzone { get; init; } = 0.05;
-    public double RightDeadzone { get; init; } = 0.05;
+    public double LeftDeadzone { get; set; } = 0.05;
+    public double RightDeadzone { get; set; } = 0.05;
 
     /// <summary>Intensidade da vibração vinda dos jogos, de 0 a 100 %.</summary>
-    public int RumbleIntensity { get; init; } = 100;
+    public int RumbleIntensity { get; set; } = 100;
 
     /// <summary>Repassa o botão de microfone ao controle virtual.</summary>
-    public bool MapMuteButton { get; init; }
+    public bool MapMuteButton { get; set; }
 
     public EmulationOptions ToEmulationOptions(byte leftThreshold = 0, byte rightThreshold = 0) => new()
     {
@@ -48,33 +48,33 @@ public sealed record Profile
 /// <summary>Configurações gerais do aplicativo, salvas em %APPDATA%\DualDsense\settings.json.</summary>
 public sealed record AppSettings
 {
-    public int SchemaVersion { get; init; } = 1;
+    public int SchemaVersion { get; set; } = 1;
 
-    public List<Profile> Profiles { get; init; } = [new Profile()];
-    public string ActiveProfile { get; init; } = "Padrão";
+    public List<Profile> Profiles { get; set; } = [new Profile()];
+    public string ActiveProfile { get; set; } = "Padrão";
 
-    public bool StartWithWindows { get; init; }
-    public bool StartMinimized { get; init; } = true;
-    public bool CloseToTray { get; init; } = true;
+    public bool StartWithWindows { get; set; }
+    public bool StartMinimized { get; set; } = true;
+    public bool CloseToTray { get; set; } = true;
 
     /// <summary>Recebe comandos de jogos e mods por UDP (formato DSX).</summary>
-    public bool UdpEnabled { get; init; } = true;
-    public int UdpPort { get; init; } = GameBridge.UdpProtocol.DefaultPort;
+    public bool UdpEnabled { get; set; } = true;
+    public int UdpPort { get; set; } = GameBridge.UdpProtocol.DefaultPort;
 
     /// <summary>Grava a porta em C:\Temp\DualSenseX\ para mods feitos para o DualSenseX/DSX nos acharem.</summary>
-    public bool DsxCompatibilityFiles { get; init; } = true;
+    public bool DsxCompatibilityFiles { get; set; } = true;
 
     /// <summary>Esconde o controle real dos jogos com o HidHide (se instalado), deixando só o virtual.</summary>
-    public bool HideRealController { get; init; }
+    public bool HideRealController { get; set; }
 
     /// <summary>Desliga o controle no Bluetooth depois de N minutos parado. 0 = nunca.</summary>
-    public int IdleDisconnectMinutes { get; init; } = 15;
+    public int IdleDisconnectMinutes { get; set; } = 15;
 
     /// <summary>O botão de microfone do controle liga e desliga o microfone do Windows.</summary>
-    public bool MuteButtonControlsWindowsMic { get; init; }
+    public bool MuteButtonControlsWindowsMic { get; set; }
 
     /// <summary>Avisa quando a bateria chega a este nível (%). 0 = não avisar.</summary>
-    public int LowBatteryWarning { get; init; } = 15;
+    public int LowBatteryWarning { get; set; } = 15;
 
     public Profile GetActiveProfile() =>
         Profiles.FirstOrDefault(p => p.Name == ActiveProfile) ?? Profiles.FirstOrDefault() ?? new Profile();

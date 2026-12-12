@@ -67,6 +67,7 @@ internal sealed class MainForm : Form
         {
             Dock = DockStyle.Bottom,
             FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
             AutoSize = true,
             BackColor = Theme.Sidebar,
             Padding = new Padding(6, 0, 0, 0),
@@ -101,6 +102,16 @@ internal sealed class MainForm : Form
         newProfile.AccessibleName = "Novo perfil";
         var profileMenuButton = Theme.Button("⋯");
         profileMenuButton.AccessibleName = "Mais opções de perfil";
+        foreach (var small in new[] { newProfile, profileMenuButton })
+        {
+            // Botões quadrados da mesma altura da lista de perfis.
+            small.AutoSize = false;
+            small.Padding = Padding.Empty;
+            small.Size = new Size(_profiles.Height + 4, _profiles.Height + 4);
+            small.Margin = new Padding(0, 2, 6, 0);
+        }
+
+        _profiles.Margin = new Padding(0, 4, 8, 0);
         profileBar.Controls.AddRange([profileLabel, _profiles, newProfile, profileMenuButton]);
         header.Controls.Add(profileBar);
         header.Controls.Add(_pageTitle);

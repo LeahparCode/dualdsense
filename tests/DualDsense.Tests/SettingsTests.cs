@@ -78,6 +78,35 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Missing_keys_keep_their_default_values()
+    {
+        // Um arquivo de uma versão antiga não tem as chaves novas: elas devem vir com o padrão, não com zero/falso.
+        Directory.CreateDirectory(_dir);
+        string path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, """{ "startMinimized": false, "profiles": [ { "name": "Velho" } ] }""");
+
+        var loaded = new SettingsStore(path).Load();
+        var defaults = new AppSettings();
+        var defaultProfile = new Profile();
+
+        Assert.False(loaded.StartMinimized);
+        Assert.Equal(defaults.UdpEnabled, loaded.UdpEnabled);
+        Assert.Equal(defaults.CloseToTray, loaded.CloseToTray);
+        Assert.Equal(defaults.DsxCompatibilityFiles, loaded.DsxCompatibilityFiles);
+        Assert.Equal(defaults.IdleDisconnectMinutes, loaded.IdleDisconnectMinutes);
+        Assert.Equal(defaults.LowBatteryWarning, loaded.LowBatteryWarning);
+        Assert.Equal(defaults.UdpPort, loaded.UdpPort);
+
+        var profile = loaded.GetActiveProfile();
+        Assert.Equal("Velho", profile.Name);
+        Assert.Equal(defaultProfile.Emulation, profile.Emulation);
+        Assert.Equal(defaultProfile.PlayerNumber, profile.PlayerNumber);
+        Assert.Equal(defaultProfile.RumbleIntensity, profile.RumbleIntensity);
+        Assert.Equal(defaultProfile.LeftDeadzone, profile.LeftDeadzone);
+        Assert.Equal(defaultProfile.LightColor, profile.LightColor);
+    }
+
+    [Fact]
     public void Normalize_fixes_bad_values()
     {
         var settings = new AppSettings
