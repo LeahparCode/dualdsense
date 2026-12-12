@@ -17,9 +17,24 @@ New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
 Remove-Item (Join-Path $settingsDir "erros.log") -ErrorAction SilentlyContinue
 '{ "startMinimized": false, "startWithWindows": false }' | Set-Content (Join-Path $settingsDir "settings.json") -Encoding utf8
 
+function Show-CrashDetails {
+    $appLog = Join-Path $settingsDir "erros.log"
+    if (Test-Path $appLog) {
+        Write-Host "---- erros.log ----"
+        Get-Content $appLog
+    }
+
+    Write-Host "---- Visualizador de Eventos (.NET Runtime / Application Error) ----"
+    Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = $script:startedAt } -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProviderName -in @(".NET Runtime", "Application Error") } |
+        ForEach-Object { $_.Message }
+}
+
+$script:startedAt = Get-Date
 $process = Start-Process -FilePath (Resolve-Path $Exe) -PassThru
 Start-Sleep -Seconds 8
 if ($process.HasExited) {
+    Show-CrashDetails
     throw "O DualDsense fechou sozinho (código $($process.ExitCode))."
 }
 
@@ -47,6 +62,7 @@ for ($i = 0; $i -lt $pages.Count; $i++) {
 }
 
 if ($process.HasExited) {
+    Show-CrashDetails
     throw "O DualDsense fechou durante o teste (código $($process.ExitCode))."
 }
 
