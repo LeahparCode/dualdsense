@@ -27,6 +27,7 @@ public sealed class ControllerHub : IDisposable
     private int _scanning;
     private int _ticksSinceRetry;
     private string? _enumerationError;
+    private int _notifyAfterScan;
 
     public ControllerHub(ViGEmHost vigem, Profile profile)
     {
@@ -85,6 +86,9 @@ public sealed class ControllerHub : IDisposable
         {
             _failedPaths.Clear();
         }
+
+        // Avisa a interface no fim da busca mesmo sem mudança, para ela sair de "Procurando…".
+        Volatile.Write(ref _notifyAfterScan, 1);
 
         _rescanTimer.Change(0, 5000);
     }
@@ -254,6 +258,11 @@ public sealed class ControllerHub : IDisposable
         }
 
         // Também avisa quando só o diagnóstico mudou, para a tela de "nenhum controle" se atualizar.
+        if (Interlocked.Exchange(ref _notifyAfterScan, 0) == 1)
+        {
+            changed = true;
+        }
+
         if (changed)
         {
             SessionsChanged?.Invoke();

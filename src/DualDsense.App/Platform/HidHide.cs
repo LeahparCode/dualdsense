@@ -46,7 +46,27 @@ public static class HidHide
     /// Só coloca o DualDsense na lista de programas que enxergam controles escondidos (pede UAC).
     /// Resolve o caso de quem já usava o HidHide com o DSX/DualSenseX.
     /// </summary>
-    public static bool AllowThisApp() => RunElevated($"--app-reg \"{Environment.ProcessPath}\"");
+    public static bool AllowThisApp() => Unblock([], unhideDevices: false);
+
+    /// <summary>
+    /// Desbloqueia o controle para o DualDsense numa única permissão de administrador: registra o app
+    /// na lista de permitidos e, se pedido, para de esconder os aparelhos dados (IDs de instância do
+    /// Gerenciador de Dispositivos). Tirar o controle da lista vale na hora; a lista de apps às vezes
+    /// só vale depois de reabrir o programa.
+    /// </summary>
+    public static bool Unblock(IEnumerable<string> instanceIds, bool unhideDevices)
+    {
+        var args = new StringBuilder($"--app-reg \"{Environment.ProcessPath}\"");
+        if (unhideDevices)
+        {
+            foreach (string id in instanceIds)
+            {
+                args.Append(" --dev-unhide \"").Append(id).Append('"');
+            }
+        }
+
+        return RunElevated(args.ToString());
+    }
 
     /// <summary>
     /// Autoriza o DualDsense a continuar vendo o controle e esconde (ou mostra) os aparelhos dados.

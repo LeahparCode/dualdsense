@@ -20,6 +20,7 @@ internal sealed class ControllerPage : Page
     private readonly Label _helpTitle;
     private readonly Label _helpAdvice;
     private readonly Button _allowHidHide;
+    private readonly Button _restart;
 
     public ControllerPage(AppController app)
         : base(app, "Controle")
@@ -36,8 +37,10 @@ internal sealed class ControllerPage : Page
         _helpAdvice = _help.Add(Theme.Paragraph(string.Empty, _help.ContentWidth, Theme.Text));
         var rescan = Theme.Button("Procurar de novo", primary: true);
         _allowHidHide = Theme.Button("Liberar o DualDsense no HidHide");
+        _restart = Theme.Button("Reiniciar o DualDsense");
         var copy = Theme.Button("Copiar diagnóstico");
-        _help.AddRow(rescan, _allowHidHide, copy);
+        _help.AddRow(rescan, _allowHidHide, _restart, copy);
+        _restart.Click += (_, _) => Program.Restart();
         rescan.Click += (_, _) =>
         {
             App.RescanControllers();
@@ -45,9 +48,19 @@ internal sealed class ControllerPage : Page
         };
         _allowHidHide.Click += (_, _) =>
         {
-            if (!App.AllowInHidHide())
+            if (App.AllowInHidHide())
             {
-                MessageBox.Show(this, "Não foi possível liberar no HidHide (permissão negada ou HidHide não encontrado).",
+                _helpTitle.Text = "Liberado no HidHide. Procurando o controle…";
+                _helpAdvice.Text = "Se ele não aparecer em alguns segundos, clique em \"Reiniciar o DualDsense\": " +
+                                   "o HidHide às vezes só vale depois que o programa é reaberto.";
+                _restart.Visible = true;
+            }
+            else
+            {
+                MessageBox.Show(this,
+                    "Não foi possível liberar no HidHide (a permissão de administrador foi negada ou o HidHide não respondeu).\n\n" +
+                    "Você pode fazer isso à mão: abra o \"HidHide Configuration Client\", desmarque o DualSense na aba Devices " +
+                    "e adicione o DualDsense.exe na aba Applications.",
                     "DualDsense", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         };
@@ -117,7 +130,9 @@ internal sealed class ControllerPage : Page
             var diagnosis = App.DiagnoseControllers();
             _helpTitle.Text = diagnosis.Title;
             _helpAdvice.Text = diagnosis.Advice;
-            _allowHidHide.Visible = diagnosis.Cause == MissingControllerCause.HiddenOrBlocked && Platform.HidHide.IsInstalled;
+            bool blocked = diagnosis.Cause == MissingControllerCause.HiddenOrBlocked;
+            _allowHidHide.Visible = blocked && Platform.HidHide.IsInstalled;
+            _restart.Visible = blocked;
             return;
         }
 

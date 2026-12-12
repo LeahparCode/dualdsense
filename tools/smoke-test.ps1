@@ -68,7 +68,20 @@ if ($process.HasExited) {
     throw "O DualDsense fechou durante o teste (código $($process.ExitCode))."
 }
 
-Stop-Process -Id $process.Id -Force
+# Reinício: uma cópia aberta com --restart deve fechar a atual e assumir o lugar dela.
+$second = Start-Process -FilePath (Resolve-Path $Exe) -ArgumentList "--restart" -PassThru
+Start-Sleep -Seconds 10
+if (-not $process.HasExited) {
+    Show-CrashDetails
+    throw "A cópia antiga não fechou ao reiniciar."
+}
+if ($second.HasExited) {
+    Show-CrashDetails
+    throw "A cópia nova fechou ao reiniciar (código $($second.ExitCode))."
+}
+Write-Host "Reinício ok."
+
+Stop-Process -Id $second.Id -Force
 
 $log = Join-Path $settingsDir "erros.log"
 if (Test-Path $log) {

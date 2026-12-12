@@ -181,10 +181,15 @@ public sealed class AppController : IDisposable
 
     public void RescanControllers() => _hub.ForceRescan();
 
-    /// <summary>Libera o DualDsense no HidHide (pede UAC) e procura o controle de novo.</summary>
+    /// <summary>
+    /// Libera o controle no HidHide (pede UAC) e procura de novo. Se o usuário não pediu ao DualDsense
+    /// para esconder o controle dos jogos, também tira o controle da lista de escondidos, que é o que
+    /// costuma ter sobrado do DSX/DualSenseX.
+    /// </summary>
     public bool AllowInHidHide()
     {
-        bool ok = HidHide.AllowThisApp();
+        var devices = PnpDevices.FindDualSense();
+        bool ok = HidHide.Unblock(devices, unhideDevices: !_settings.HideRealController);
         _hub.ForceRescan();
         return ok;
     }

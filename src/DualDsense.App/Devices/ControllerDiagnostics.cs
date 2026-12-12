@@ -77,7 +77,7 @@ public static class ControllerDiagnostics
         {
             string advice = HidHide.IsInstalled
                 ? "O HidHide está instalado e provavelmente está escondendo o controle (é comum para quem usava o DSX/DualSenseX). " +
-                  "Clique em \"Liberar o DualDsense no HidHide\": o Windows vai pedir permissão de administrador uma vez."
+                  "Clique em \"Liberar o DualDsense no HidHide\" e aceite a permissão de administrador. Se já liberou, clique em \"Reiniciar o DualDsense\"."
                 : "O Windows vê o controle, mas não deixou o DualDsense abri-lo. Feche programas como Steam, DSX ou DS4Windows e clique em \"Procurar de novo\". " +
                   "Se continuar, desligue e ligue o Bluetooth do PC.";
             return new(MissingControllerCause.HiddenOrBlocked, "O controle está conectado, mas bloqueado para o DualDsense",
