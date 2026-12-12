@@ -76,7 +76,14 @@ jobs:
           (cd artefatos/DualDsense-completo && zip -9 ../../dist/DualDsense-completo.zip DualDsense.exe)
           (cd dist && sha256sum DualDsense.exe DualDsense-completo.zip > SHA256SUMS.txt)
 
-      - name: Criar release
+      # Funciona dos dois jeitos: tag enviada por git (cria a release) ou release criada
+      # pela página do GitHub (a release já existe, então só anexa os arquivos).
+      - name: Criar ou atualizar release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "DualDsense ${GITHUB_REF_NAME}" --generate-notes
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "DualDsense ${GITHUB_REF_NAME}" --generate-notes
+          fi
