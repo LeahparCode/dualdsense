@@ -4,95 +4,76 @@ using System.Runtime.InteropServices;
 using System.Text;
 using DualDsense.App.Emulation;
 using DualDsense.App.Platform;
-using DualDsense.Core.Protocol;
+using DualDsense.Core.Control;
 
 namespace DualDsense.App.Devices;
-
-public enum MissingControllerCause
-{
-    /// <summary>Há controle conectado e aberto: nada a diagnosticar.</summary>
-    None,
-
-    /// <summary>O Windows não vê nenhum DualSense (desligado, não pareado ou sem cabo de dados).</summary>
-    NotConnected,
-
-    /// <summary>Outro programa de controle está aberto e pode estar segurando o DualSense.</summary>
-    OtherAppRunning,
-
-    /// <summary>O Windows vê o controle, mas ele não aparece ou não abre para o app: típico do HidHide.</summary>
-    HiddenOrBlocked,
-
-    /// <summary>O controle aparece mas falhou ao abrir por outro motivo.</summary>
-    OpenFailed,
-}
 
 /// <summary>Resumo do porquê o controle não aparece, com texto pronto para a tela.</summary>
 public sealed record ControllerDiagnosis(
     MissingControllerCause Cause,
     string Title,
     string Advice,
-    IReadOnlyList<string> WindowsDevices,
+    IReadOnlyList<PnpDeviceInfo> WindowsDevices,
     IReadOnlyList<DeviceProbe> Probes,
     IReadOnlyList<string> ConflictingApps);
 
 /// <summary>
-/// Explica por que um DualSense não foi detectado, comparando o que o Windows lista
-/// (Gerenciador de Dispositivos) com o que o app conseguiu abrir.
+/// Explica por que um DualSense não foi detectado. A decisão fica em <see cref="ConnectionDiagnosis"/>
+/// (testada); aqui só coletamos os dados do Windows e escrevemos as mensagens.
 /// </summary>
 public static class ControllerDiagnostics
 {
     // Programas que costumam segurar o DualSense com exclusividade ou escondê-lo.
-    private static readonly string[] KnownControllerApps = ["DSX", "DualSenseX", "DualSenseY", "DS4Windows", "DS4Windows.Updater", "InputMapper"];
+    private static readonly string[] KnownControllerApps = ["DSX", "DualSenseX", "DualSenseY", "DS4Windows", "InputMapper"];
+
+    private const string RepairSteps =
+        "Para parear de novo: 1) em Configurações do Windows > Bluetooth e dispositivos, remova o DualSense; " +
+        "2) com o controle desligado, segure Create (botão pequeno à esquerda do touchpad) + PS até a luz piscar rápido; " +
+        "3) clique em Adicionar dispositivo > Bluetooth e escolha \"DualSense Wireless Controller\".";
 
     public static ControllerDiagnosis Diagnose(ControllerHub hub)
     {
         var windowsDevices = SafeFindPnp();
         var probes = hub.Probes;
         var conflicting = FindConflictingApps();
+        var cause = ConnectionDiagnosis.Classify(hub.Sessions.Count, windowsDevices, probes.Select(p => p.Result).ToList(), conflicting.Count);
 
-        if (hub.Sessions.Count > 0)
+        (string title, string advice) = cause switch
         {
-            return new(MissingControllerCause.None, string.Empty, string.Empty, windowsDevices, probes, conflicting);
-        }
-
-        if (windowsDevices.Count == 0 && probes.Count == 0)
-        {
-            return new(MissingControllerCause.NotConnected,
+            MissingControllerCause.NotConnected => (
                 "O Windows não está vendo nenhum DualSense",
-                "Pelo cabo: use um cabo USB-C de dados (alguns só carregam). Pelo Bluetooth: aperte o botão PS para reconectar; " +
-                "se não voltar, remova o controle em Configurações do Windows > Bluetooth, segure PS + Create até a luz piscar rápido e pareie de novo.",
-                windowsDevices, probes, conflicting);
-        }
+                "Pelo cabo: use um cabo USB-C de dados (alguns só carregam). Pelo Bluetooth: o controle ainda não foi pareado com este PC. " + RepairSteps),
 
-        if (conflicting.Count > 0)
-        {
-            return new(MissingControllerCause.OtherAppRunning,
+            MissingControllerCause.PairedNotConnected => (
+                "O controle está pareado, mas não está conectado ao PC",
+                "Aperte o botão PS. Se a luz piscar um pouco e apagar, o controle está tentando se conectar a outro aparelho " +
+                "(como um PS5 em que foi usado depois) ou o pareamento no Windows estragou. " + RepairSteps),
+
+            MissingControllerCause.DriverProblem => (
+                "O Windows está com erro no driver do controle",
+                $"O Gerenciador de Dispositivos mostra o código de problema {windowsDevices.Where(d => d.HasProblem).Select(d => d.ProblemCode).FirstOrDefault()}. " +
+                "Remover e parear de novo costuma resolver. " + RepairSteps),
+
+            MissingControllerCause.OtherAppRunning => (
                 "Outro programa pode estar usando o controle",
-                $"Feche {string.Join(", ", conflicting)} (inclusive pelo ícone perto do relógio) e clique em \"Procurar de novo\".",
-                windowsDevices, probes, conflicting);
-        }
+                $"Feche {string.Join(", ", conflicting)} (inclusive pelo ícone perto do relógio) e clique em \"Procurar de novo\"."),
 
-        bool openedNothing = probes.All(p => p.Status != "aberto");
-        if (probes.Count == 0 || probes.Any(p => p.Status.Contains("recusou", StringComparison.Ordinal)))
-        {
-            string advice = HidHide.IsInstalled
-                ? "O HidHide está instalado e provavelmente está escondendo o controle (é comum para quem usava o DSX/DualSenseX). " +
-                  "Clique em \"Liberar o DualDsense no HidHide\" e aceite a permissão de administrador. Se já liberou, clique em \"Reiniciar o DualDsense\"."
-                : "O Windows vê o controle, mas não deixou o DualDsense abri-lo. Feche programas como Steam, DSX ou DS4Windows e clique em \"Procurar de novo\". " +
-                  "Se continuar, desligue e ligue o Bluetooth do PC.";
-            return new(MissingControllerCause.HiddenOrBlocked, "O controle está conectado, mas bloqueado para o DualDsense",
-                advice, windowsDevices, probes, conflicting);
-        }
+            MissingControllerCause.HiddenOrBlocked => (
+                "O controle está conectado, mas o DualDsense não consegue abri-lo",
+                HidHide.IsInstalled
+                    ? "Pode ser o HidHide escondendo o controle. Clique em \"Liberar o DualDsense no HidHide\" e aceite a permissão de administrador; " +
+                      "se já liberou, clique em \"Reiniciar o DualDsense\". Se continuar, feche a Steam e outros programas de controle."
+                    : "Feche a Steam e outros programas de controle e clique em \"Procurar de novo\". Se continuar, desligue e ligue o Bluetooth do PC."),
 
-        if (openedNothing)
-        {
-            var first = probes.FirstOrDefault(p => !p.Status.StartsWith("ignorado", StringComparison.Ordinal)) ?? probes[0];
-            return new(MissingControllerCause.OpenFailed, "O controle apareceu, mas não abriu",
-                $"Motivo: {first.Status}. Clique em \"Procurar de novo\"; se continuar, copie o diagnóstico e envie para o suporte.",
-                windowsDevices, probes, conflicting);
-        }
+            MissingControllerCause.OpenFailed => (
+                "O controle apareceu, mas não abriu",
+                $"Motivo: {probes.FirstOrDefault(p => p.Result != ProbeResult.Ignored)?.Status ?? probes.FirstOrDefault()?.Status}. " +
+                "Clique em \"Procurar de novo\"; se continuar, copie o diagnóstico e envie para o suporte."),
 
-        return new(MissingControllerCause.None, string.Empty, string.Empty, windowsDevices, probes, conflicting);
+            _ => (string.Empty, string.Empty),
+        };
+
+        return new(cause, title, advice, windowsDevices, probes, conflicting);
     }
 
     /// <summary>Texto completo para colar num pedido de ajuda (não contém dados pessoais além dos IDs do aparelho).</summary>
@@ -109,16 +90,18 @@ public static class ControllerDiagnostics
         sb.AppendLine($"Resultado: {d.Cause} {d.Title}");
         sb.AppendLine();
         sb.AppendLine($"Gerenciador de Dispositivos ({d.WindowsDevices.Count}):");
-        foreach (string id in d.WindowsDevices)
+        foreach (var device in d.WindowsDevices)
         {
-            sb.AppendLine($"  {(DualSenseIds.IsBluetoothInstanceId(id) ? "BT " : "USB")} {id}");
+            string kind = device.IsHidCollection ? "HID      " : device.IsBluetoothPairing ? "PAREAMENTO" : "OUTRO    ";
+            string state = device.HasProblem ? $"problema {device.ProblemCode}" : device.Started ? "funcionando" : "parado";
+            sb.AppendLine($"  {kind} {state} · {device.InstanceId}");
         }
 
         sb.AppendLine();
         sb.AppendLine($"Aparelhos HID da Sony vistos pelo app ({d.Probes.Count}):");
         foreach (var p in d.Probes)
         {
-            sb.AppendLine($"  PID {p.ProductId:X4} · entrada {p.InputLength} · saída {p.OutputLength} · recurso {p.FeatureLength}");
+            sb.AppendLine($"  PID {p.ProductId:X4} · entrada {p.InputLength} · saída {p.OutputLength} · recurso {p.FeatureLength} · {p.Result}");
             sb.AppendLine($"    {p.Path}");
             sb.AppendLine($"    {p.Status}");
         }
@@ -142,7 +125,7 @@ public static class ControllerDiagnostics
         return sb.ToString();
     }
 
-    private static IReadOnlyList<string> SafeFindPnp()
+    private static IReadOnlyList<PnpDeviceInfo> SafeFindPnp()
     {
         try
         {

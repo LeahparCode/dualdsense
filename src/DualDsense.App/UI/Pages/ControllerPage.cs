@@ -1,5 +1,6 @@
 using DualDsense.App.Devices;
 using DualDsense.App.UI.Controls;
+using DualDsense.Core.Control;
 using DualDsense.Core.Emulation;
 using DualDsense.Core.Protocol;
 
@@ -21,6 +22,7 @@ internal sealed class ControllerPage : Page
     private readonly Label _helpAdvice;
     private readonly Button _allowHidHide;
     private readonly Button _restart;
+    private readonly Button _bluetooth;
 
     public ControllerPage(AppController app)
         : base(app, "Controle")
@@ -38,8 +40,11 @@ internal sealed class ControllerPage : Page
         var rescan = Theme.Button("Procurar de novo", primary: true);
         _allowHidHide = Theme.Button("Liberar o DualDsense no HidHide");
         _restart = Theme.Button("Reiniciar o DualDsense");
+        _bluetooth = Theme.Button("Abrir Bluetooth do Windows");
+        _bluetooth.Click += (_, _) =>
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true });
         var copy = Theme.Button("Copiar diagnóstico");
-        _help.AddRow(rescan, _allowHidHide, _restart, copy);
+        _help.AddRow(rescan, _bluetooth, _allowHidHide, _restart, copy);
         _restart.Click += (_, _) => Program.Restart();
         rescan.Click += (_, _) =>
         {
@@ -133,6 +138,8 @@ internal sealed class ControllerPage : Page
             bool blocked = diagnosis.Cause == MissingControllerCause.HiddenOrBlocked;
             _allowHidHide.Visible = blocked && Platform.HidHide.IsInstalled;
             _restart.Visible = blocked;
+            _bluetooth.Visible = diagnosis.Cause is MissingControllerCause.PairedNotConnected or
+                MissingControllerCause.NotConnected or MissingControllerCause.DriverProblem;
             return;
         }
 

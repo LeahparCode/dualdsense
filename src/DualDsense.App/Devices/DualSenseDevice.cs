@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DualDsense.Core.Control;
 using DualDsense.Core.Protocol;
 using HidSharp;
 
@@ -75,9 +76,10 @@ public sealed class DualSenseDevice : IDisposable
     /// <summary>
     /// Abre o controle. Quando não dá, <paramref name="error"/> explica o motivo (vai para o diagnóstico).
     /// </summary>
-    public static DualSenseDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput, out string? error)
+    public static DualSenseDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput, out string? error, out ProbeResult result)
     {
         error = null;
+        result = ProbeResult.Failed;
         HidStream? stream = null;
         try
         {
@@ -85,6 +87,7 @@ public sealed class DualSenseDevice : IDisposable
             if (inputLength < DualSenseIds.UsbInputReportSize)
             {
                 error = $"ignorado: relatório de entrada de {inputLength} bytes (não é a interface do controle)";
+                result = ProbeResult.Ignored;
                 return null;
             }
 
@@ -93,6 +96,7 @@ public sealed class DualSenseDevice : IDisposable
             {
                 error = "o Windows recusou abrir o controle" + (openError is null ? string.Empty : $" ({openError.GetType().Name}: {openError.Message})") +
                         ". Outro programa pode estar usando o controle com exclusividade, ou o HidHide está escondendo-o.";
+                result = ProbeResult.Refused;
                 return null;
             }
 
@@ -100,9 +104,10 @@ public sealed class DualSenseDevice : IDisposable
             stream.ReadTimeout = ReadTimeoutMs;
             stream.WriteTimeout = 1000;
             var connection = inputLength >= DualSenseIds.BtInputReportSize ? ConnectionType.Bluetooth : ConnectionType.Usb;
-            var result = new DualSenseDevice(device, stream, connection, composeOutput);
+            var opened = new DualSenseDevice(device, stream, connection, composeOutput);
             stream = null; // agora pertence ao DualSenseDevice
-            return result;
+            result = ProbeResult.Opened;
+            return opened;
         }
         catch (Exception ex)
         {

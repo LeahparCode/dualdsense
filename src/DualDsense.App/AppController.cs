@@ -188,7 +188,7 @@ public sealed class AppController : IDisposable
     /// </summary>
     public bool AllowInHidHide()
     {
-        var devices = PnpDevices.FindDualSense();
+        var devices = PnpDevices.FindDualSense().Where(d => d.IsHidCollection).Select(d => d.InstanceId).ToList();
         bool ok = HidHide.Unblock(devices, unhideDevices: !_settings.HideRealController);
         _hub.ForceRescan();
         return ok;

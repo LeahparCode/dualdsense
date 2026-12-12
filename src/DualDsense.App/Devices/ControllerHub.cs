@@ -1,4 +1,5 @@
 using DualDsense.App.Emulation;
+using DualDsense.Core.Control;
 using DualDsense.Core.Emulation;
 using DualDsense.Core.GameBridge;
 using DualDsense.Core.Protocol;
@@ -8,7 +9,7 @@ using HidSharp;
 namespace DualDsense.App.Devices;
 
 /// <summary>Resultado da última tentativa de abrir um aparelho HID da Sony (para o diagnóstico).</summary>
-public sealed record DeviceProbe(string Path, int ProductId, int InputLength, int OutputLength, int FeatureLength, string Status);
+public sealed record DeviceProbe(string Path, int ProductId, int InputLength, int OutputLength, int FeatureLength, ProbeResult Result, string Status);
 
 /// <summary>
 /// Acha e abre controles DualSense automaticamente (USB e Bluetooth), reage a conexões e
@@ -222,17 +223,19 @@ public sealed class ControllerHub : IDisposable
 
             ControllerSession? session;
             string? error;
+            ProbeResult result;
             try
             {
-                session = ControllerSession.TryOpen(hid, _vigem, _profile, out error);
+                session = ControllerSession.TryOpen(hid, _vigem, _profile, out error, out result);
             }
             catch (Exception ex)
             {
                 session = null;
+                result = ProbeResult.Failed;
                 error = $"falha ao iniciar: {ex.GetType().Name}: {ex.Message}";
             }
 
-            var probe = Probe(hid, session is null ? error ?? "não foi possível abrir" : "aberto");
+            var probe = Probe(hid, result, session is null ? error ?? "não foi possível abrir" : "aberto");
             lock (_gate)
             {
                 changed |= !_probes.TryGetValue(hid.DevicePath, out var previous) || previous != probe;
@@ -269,7 +272,7 @@ public sealed class ControllerHub : IDisposable
         }
     }
 
-    private static DeviceProbe Probe(HidDevice hid, string status)
+    private static DeviceProbe Probe(HidDevice hid, ProbeResult result, string status)
     {
         static int Safe(Func<int> read)
         {
@@ -284,7 +287,7 @@ public sealed class ControllerHub : IDisposable
         }
 
         return new DeviceProbe(hid.DevicePath, hid.ProductID, Safe(hid.GetMaxInputReportLength),
-            Safe(hid.GetMaxOutputReportLength), Safe(hid.GetMaxFeatureReportLength), status);
+            Safe(hid.GetMaxOutputReportLength), Safe(hid.GetMaxFeatureReportLength), result, status);
     }
 
     private void OnSessionDisconnected(ControllerSession session)
