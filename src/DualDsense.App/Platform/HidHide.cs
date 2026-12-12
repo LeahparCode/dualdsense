@@ -43,6 +43,12 @@ public static class HidHide
     }
 
     /// <summary>
+    /// Só coloca o DualDsense na lista de programas que enxergam controles escondidos (pede UAC).
+    /// Resolve o caso de quem já usava o HidHide com o DSX/DualSenseX.
+    /// </summary>
+    public static bool AllowThisApp() => RunElevated($"--app-reg \"{Environment.ProcessPath}\"");
+
+    /// <summary>
     /// Autoriza o DualDsense a continuar vendo o controle e esconde (ou mostra) os aparelhos dados.
     /// Retorna falso se o usuário recusou o UAC ou o HidHide não está instalado.
     /// </summary>
@@ -71,9 +77,20 @@ public static class HidHide
             args.Append("--cloak-on");
         }
 
+        return RunElevated(args.ToString().Trim());
+    }
+
+    private static bool RunElevated(string arguments)
+    {
+        string? cli = CliPath;
+        if (cli is null)
+        {
+            return false;
+        }
+
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(cli, args.ToString().Trim())
+            using var process = Process.Start(new ProcessStartInfo(cli, arguments)
             {
                 UseShellExecute = true,
                 Verb = "runas",

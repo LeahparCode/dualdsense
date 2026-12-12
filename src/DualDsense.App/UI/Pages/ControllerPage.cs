@@ -16,6 +16,10 @@ internal sealed class ControllerPage : Page
     private readonly Button _rumbleRight;
     private readonly Button _disconnect;
     private readonly Label _emulation;
+    private readonly Card _help;
+    private readonly Label _helpTitle;
+    private readonly Label _helpAdvice;
+    private readonly Button _allowHidHide;
 
     public ControllerPage(AppController app)
         : base(app, "Controle")
@@ -25,6 +29,34 @@ internal sealed class ControllerPage : Page
         _details = status.Add(Theme.Label(string.Empty, Theme.Small, Theme.SubText));
         _battery = status.Add(Theme.Label(string.Empty, Theme.BodyBold));
         _emulation = status.Add(Theme.Label(string.Empty, Theme.Small, Theme.SubText));
+
+        // Ajuda quando nenhum controle aparece: diz a causa provável e oferece a correção.
+        _help = AddCard();
+        _helpTitle = _help.Add(Theme.Label(string.Empty, Theme.BodyBold, Theme.Warn));
+        _helpAdvice = _help.Add(Theme.Paragraph(string.Empty, _help.ContentWidth, Theme.Text));
+        var rescan = Theme.Button("Procurar de novo", primary: true);
+        _allowHidHide = Theme.Button("Liberar o DualDsense no HidHide");
+        var copy = Theme.Button("Copiar diagnóstico");
+        _help.AddRow(rescan, _allowHidHide, copy);
+        rescan.Click += (_, _) =>
+        {
+            App.RescanControllers();
+            _helpTitle.Text = "Procurando…";
+        };
+        _allowHidHide.Click += (_, _) =>
+        {
+            if (!App.AllowInHidHide())
+            {
+                MessageBox.Show(this, "Não foi possível liberar no HidHide (permissão negada ou HidHide não encontrado).",
+                    "DualDsense", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        };
+        copy.Click += (_, _) =>
+        {
+            Clipboard.SetText(App.BuildDiagnosticsReport());
+            MessageBox.Show(this, "Diagnóstico copiado. Cole onde quiser pedir ajuda (Ctrl+V).", "DualDsense",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        };
 
         var live = AddCard("Teste ao vivo", "Aperte os botões e mexa os analógicos para conferir se tudo responde.");
         _view = live.Add(new ControllerView { Width = live.ContentWidth, Height = 250 });
@@ -74,12 +106,18 @@ internal sealed class ControllerPage : Page
         _rumbleRight.Enabled = connected;
         _disconnect.Visible = c?.Device.Connection == ConnectionType.Bluetooth;
 
+        _help.Visible = c is null;
         if (c is null)
         {
             _name.Text = "Nenhum controle conectado";
             _details.Text = "Ligue o DualSense pelo cabo USB ou pareie pelo Bluetooth do Windows. Ele aparece aqui sozinho.";
             _battery.Text = string.Empty;
             _emulation.Text = string.Empty;
+
+            var diagnosis = App.DiagnoseControllers();
+            _helpTitle.Text = diagnosis.Title;
+            _helpAdvice.Text = diagnosis.Advice;
+            _allowHidHide.Visible = diagnosis.Cause == MissingControllerCause.HiddenOrBlocked && Platform.HidHide.IsInstalled;
             return;
         }
 

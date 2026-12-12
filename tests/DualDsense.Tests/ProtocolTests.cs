@@ -177,4 +177,19 @@ public class ProtocolTests
         Assert.Equal(0x02, r[1 + 41]);
         Assert.Equal(0, r[1]);
     }
+
+    [Theory]
+    [InlineData(@"HID\VID_054C&PID_0CE6&MI_03\7&2A5C6B0&0&0000", true, false)]
+    [InlineData(@"HID\{00001124-0000-1000-8000-00805F9B34FB}_VID&0002054C_PID&0CE6\9&1F2B3C4D&0&0000", true, true)]
+    [InlineData(@"hid\{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&0df2\9&aa&0&0000", true, true)]
+    [InlineData(@"HID\VID_054C&PID_09CC&MI_03\7&1&0&0000", false, false)]
+    [InlineData(@"HID\VID_045E&PID_0CE6\7&1&0&0000", false, false)]
+    public void Recognizes_dualsense_instance_ids(string id, bool isDualSense, bool isBluetooth)
+    {
+        Assert.Equal(isDualSense, DualSenseIds.IsDualSenseInstanceId(id));
+        if (isDualSense)
+        {
+            Assert.Equal(isBluetooth, DualSenseIds.IsBluetoothInstanceId(id));
+        }
+    }
 }

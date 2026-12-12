@@ -7,6 +7,9 @@ using HidSharp;
 
 namespace DualDsense.App.Devices;
 
+/// <summary>Resultado da última tentativa de abrir um aparelho HID da Sony (para o diagnóstico).</summary>
+public sealed record DeviceProbe(string Path, int ProductId, int InputLength, int OutputLength, int FeatureLength, string Status);
+
 /// <summary>
 /// Acha e abre controles DualSense automaticamente (USB e Bluetooth), reage a conexões e
 /// desconexões e distribui perfil e comandos de jogos. Os eventos podem vir de qualquer thread.
@@ -19,8 +22,11 @@ public sealed class ControllerHub : IDisposable
     private readonly ViGEmHost _vigem;
     private readonly System.Threading.Timer _rescanTimer;
     private Profile _profile;
+    private readonly Dictionary<string, DeviceProbe> _probes = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
     private int _scanning;
+    private int _ticksSinceRetry;
+    private string? _enumerationError;
 
     public ControllerHub(ViGEmHost vigem, Profile profile)
     {
@@ -56,6 +62,31 @@ public sealed class ControllerHub : IDisposable
                 return _sessions.Count > 0 ? _sessions[0] : null;
             }
         }
+    }
+
+    /// <summary>O que a última varredura encontrou, com o motivo de cada falha.</summary>
+    public IReadOnlyList<DeviceProbe> Probes
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _probes.Values.ToArray();
+            }
+        }
+    }
+
+    public string? EnumerationError => _enumerationError;
+
+    /// <summary>Esquece as falhas anteriores e procura de novo agora (ex.: depois de liberar no HidHide).</summary>
+    public void ForceRescan()
+    {
+        lock (_gate)
+        {
+            _failedPaths.Clear();
+        }
+
+        _rescanTimer.Change(0, 5000);
     }
 
     public void Start()
@@ -137,6 +168,16 @@ public sealed class ControllerHub : IDisposable
 
     private void RescanCore()
     {
+        // A cada ~30 s tenta de novo os que falharam: o outro programa que segurava o controle pode ter fechado.
+        if (++_ticksSinceRetry >= 6)
+        {
+            _ticksSinceRetry = 0;
+            lock (_gate)
+            {
+                _failedPaths.Clear();
+            }
+        }
+
         List<HidDevice> candidates;
         try
         {
@@ -144,13 +185,26 @@ public sealed class ControllerHub : IDisposable
                 .GetHidDevices(DualSenseIds.SonyVendorId)
                 .Where(d => DualSenseIds.IsSupportedProduct(d.VendorID, d.ProductID))
                 .ToList();
+            _enumerationError = null;
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
+            _enumerationError = $"{ex.GetType().Name}: {ex.Message}";
             return;
         }
 
         bool changed = false;
+        lock (_gate)
+        {
+            // Remove do diagnóstico aparelhos que não existem mais.
+            var present = candidates.Select(c => c.DevicePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (string gone in _probes.Keys.Where(k => !present.Contains(k)).ToList())
+            {
+                _probes.Remove(gone);
+                changed = true;
+            }
+        }
+
         foreach (var hid in candidates)
         {
             lock (_gate)
@@ -162,9 +216,23 @@ public sealed class ControllerHub : IDisposable
                 }
             }
 
-            var session = ControllerSession.TryOpen(hid, _vigem, _profile);
+            ControllerSession? session;
+            string? error;
+            try
+            {
+                session = ControllerSession.TryOpen(hid, _vigem, _profile, out error);
+            }
+            catch (Exception ex)
+            {
+                session = null;
+                error = $"falha ao iniciar: {ex.GetType().Name}: {ex.Message}";
+            }
+
+            var probe = Probe(hid, session is null ? error ?? "não foi possível abrir" : "aberto");
             lock (_gate)
             {
+                changed |= !_probes.TryGetValue(hid.DevicePath, out var previous) || previous != probe;
+                _probes[hid.DevicePath] = probe;
                 if (session is null)
                 {
                     _failedPaths.Add(hid.DevicePath);
@@ -185,10 +253,29 @@ public sealed class ControllerHub : IDisposable
             }
         }
 
+        // Também avisa quando só o diagnóstico mudou, para a tela de "nenhum controle" se atualizar.
         if (changed)
         {
             SessionsChanged?.Invoke();
         }
+    }
+
+    private static DeviceProbe Probe(HidDevice hid, string status)
+    {
+        static int Safe(Func<int> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception)
+            {
+                return -1;
+            }
+        }
+
+        return new DeviceProbe(hid.DevicePath, hid.ProductID, Safe(hid.GetMaxInputReportLength),
+            Safe(hid.GetMaxOutputReportLength), Safe(hid.GetMaxFeatureReportLength), status);
     }
 
     private void OnSessionDisconnected(ControllerSession session)

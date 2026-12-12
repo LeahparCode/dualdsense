@@ -72,30 +72,48 @@ public sealed class DualSenseDevice : IDisposable
         }
     }
 
-    public static DualSenseDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput)
+    /// <summary>
+    /// Abre o controle. Quando não dá, <paramref name="error"/> explica o motivo (vai para o diagnóstico).
+    /// </summary>
+    public static DualSenseDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput, out string? error)
     {
+        error = null;
+        HidStream? stream = null;
         try
         {
             int inputLength = device.GetMaxInputReportLength();
             if (inputLength < DualSenseIds.UsbInputReportSize)
             {
-                return null; // interface de áudio ou outra coleção HID do mesmo aparelho
-            }
-
-            if (!device.TryOpen(out HidStream stream))
-            {
+                error = $"ignorado: relatório de entrada de {inputLength} bytes (não é a interface do controle)";
                 return null;
             }
 
+            if (!device.TryOpen(new OpenConfiguration(), out DeviceStream deviceStream, out Exception? openError) ||
+                deviceStream is not HidStream hidStream)
+            {
+                error = "o Windows recusou abrir o controle" + (openError is null ? string.Empty : $" ({openError.GetType().Name}: {openError.Message})") +
+                        ". Outro programa pode estar usando o controle com exclusividade, ou o HidHide está escondendo-o.";
+                return null;
+            }
+
+            stream = hidStream;
             stream.ReadTimeout = ReadTimeoutMs;
             stream.WriteTimeout = 1000;
             var connection = inputLength >= DualSenseIds.BtInputReportSize ? ConnectionType.Bluetooth : ConnectionType.Usb;
-            return new DualSenseDevice(device, stream, connection, composeOutput);
+            var result = new DualSenseDevice(device, stream, connection, composeOutput);
+            stream = null; // agora pertence ao DualSenseDevice
+            return result;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex)
         {
-            Debug.WriteLine($"Falha ao abrir {device.DevicePath}: {ex.Message}");
+            // Qualquer falha aqui não pode derrubar o app: vira diagnóstico e tentamos de novo depois.
+            error = $"falha ao abrir: {ex.GetType().Name}: {ex.Message}";
+            Debug.WriteLine($"Falha ao abrir {device.DevicePath}: {ex}");
             return null;
+        }
+        finally
+        {
+            stream?.Dispose();
         }
     }
 

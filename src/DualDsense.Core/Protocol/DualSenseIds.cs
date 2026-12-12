@@ -30,6 +30,23 @@ public static class DualSenseIds
     public static bool IsSupportedProduct(int vendorId, int productId) =>
         vendorId == SonyVendorId && (productId == DualSenseProductId || productId == DualSenseEdgeProductId);
 
+    /// <summary>
+    /// Reconhece o ID de instância do Gerenciador de Dispositivos de um DualSense ou DualSense Edge.
+    /// USB: "HID\VID_054C&amp;PID_0CE6&amp;MI_03\...". Bluetooth: "HID\{00001124-...}_VID&amp;0002054C_PID&amp;0CE6\...".
+    /// </summary>
+    public static bool IsDualSenseInstanceId(string instanceId)
+    {
+        string id = instanceId.ToUpperInvariant();
+        bool sony = id.Contains("VID_054C", StringComparison.Ordinal) || id.Contains("054C_PID", StringComparison.Ordinal);
+        bool product = id.Contains("PID_0CE6", StringComparison.Ordinal) || id.Contains("PID&0CE6", StringComparison.Ordinal) ||
+                       id.Contains("PID_0DF2", StringComparison.Ordinal) || id.Contains("PID&0DF2", StringComparison.Ordinal);
+        return sony && product;
+    }
+
+    /// <summary>Verdadeiro se o ID de instância é de um aparelho HID por Bluetooth clássico.</summary>
+    public static bool IsBluetoothInstanceId(string instanceId) =>
+        instanceId.Contains("00001124-0000-1000-8000-00805F9B34FB", StringComparison.OrdinalIgnoreCase);
+
     public static string ProductName(int productId) =>
         productId == DualSenseEdgeProductId ? "DualSense Edge" : "DualSense";
 }

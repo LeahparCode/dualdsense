@@ -59,10 +59,10 @@ public sealed class ControllerSession : IDisposable
 
     public event Action<ControllerSession>? Disconnected;
 
-    public static ControllerSession? TryOpen(HidDevice hid, ViGEmHost vigem, Profile profile)
+    public static ControllerSession? TryOpen(HidDevice hid, ViGEmHost vigem, Profile profile, out string? error)
     {
         var session = new ControllerSession(vigem, profile);
-        var device = DualSenseDevice.TryOpen(hid, session.Composer.Compose);
+        var device = DualSenseDevice.TryOpen(hid, session.Composer.Compose, out error);
         if (device is null)
         {
             session.Composer.Changed -= session.OnComposerChanged;

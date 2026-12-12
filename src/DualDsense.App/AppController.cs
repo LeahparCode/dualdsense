@@ -174,6 +174,21 @@ public sealed class AppController : IDisposable
 
     public void ResetGameControl() => _hub.ResetGameLayers();
 
+    /// <summary>Explica por que nenhum controle aparece (consulta o Windows; leva poucos milissegundos).</summary>
+    public ControllerDiagnosis DiagnoseControllers() => ControllerDiagnostics.Diagnose(_hub);
+
+    public string BuildDiagnosticsReport() => ControllerDiagnostics.BuildReport(_hub, _vigem);
+
+    public void RescanControllers() => _hub.ForceRescan();
+
+    /// <summary>Libera o DualDsense no HidHide (pede UAC) e procura o controle de novo.</summary>
+    public bool AllowInHidHide()
+    {
+        bool ok = HidHide.AllowThisApp();
+        _hub.ForceRescan();
+        return ok;
+    }
+
     public void RetryEmulation() => _hub.RetryEmulation();
 
     public void TestRumble(ControllerSession session, bool left, bool right)
