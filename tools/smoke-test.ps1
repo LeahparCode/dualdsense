@@ -5,7 +5,9 @@
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
-    [string]$Out = "capturas"
+    [string]$Out = "capturas",
+    # Imprime as capturas (reduzidas, em base64) no log, para quem não consegue baixar os artefatos.
+    [switch]$PrintScreens
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +74,25 @@ $log = Join-Path $settingsDir "erros.log"
 if (Test-Path $log) {
     Get-Content $log
     throw "O DualDsense registrou erros."
+}
+
+if ($PrintScreens) {
+    $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
+    $params = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $params.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]70)
+    foreach ($file in Get-ChildItem $Out -Filter *.png | Sort-Object Name) {
+        $image = [System.Drawing.Image]::FromFile($file.FullName)
+        $small = New-Object System.Drawing.Bitmap $image, ([int]($image.Width * 0.75)), ([int]($image.Height * 0.75))
+        $stream = New-Object System.IO.MemoryStream
+        $small.Save($stream, $jpeg, $params)
+        $base64 = [Convert]::ToBase64String($stream.ToArray())
+        Write-Host "=== CAPTURA $($file.BaseName) ==="
+        for ($i = 0; $i -lt $base64.Length; $i += 4000) {
+            Write-Host $base64.Substring($i, [Math]::Min(4000, $base64.Length - $i))
+        }
+        Write-Host "=== FIM ==="
+        $stream.Dispose(); $small.Dispose(); $image.Dispose()
+    }
 }
 
 Write-Host "Teste de fumaça ok."

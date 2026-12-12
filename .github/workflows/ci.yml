@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mostrar_capturas:
+        description: "Imprimir as capturas de tela no log"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,9 @@ jobs:
 
       - name: Teste de fumaça com capturas de tela
         shell: pwsh
-        run: ./tools/smoke-test.ps1 -Exe publish/leve/DualDsense.exe -Out capturas
+        env:
+          MOSTRAR_CAPTURAS: ${{ inputs.mostrar_capturas }}
+        run: ./tools/smoke-test.ps1 -Exe publish/leve/DualDsense.exe -Out capturas -PrintScreens:($env:MOSTRAR_CAPTURAS -eq 'true')
 
       - uses: actions/upload-artifact@v4
         with:
