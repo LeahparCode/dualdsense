@@ -79,31 +79,26 @@ public sealed record AppSettings
     public Profile GetActiveProfile() =>
         Profiles.FirstOrDefault(p => p.Name == ActiveProfile) ?? Profiles.FirstOrDefault() ?? new Profile();
 
-    /// <summary>Corrige valores inválidos vindos de um arquivo editado à mão ou de versão antiga.</summary>
+    /// <summary>
+    /// Corrige valores inválidos ou ausentes vindos de um arquivo editado à mão, parcial ou de versão antiga.
+    /// O leitor de JSON pode deixar listas e textos nulos quando a chave falta, então nada aqui supõe o contrário.
+    /// </summary>
     public AppSettings Normalize()
     {
-        var profiles = Profiles
+        var defaults = new Profile();
+        var profiles = (Profiles ?? [])
             .Where(p => p is not null && !string.IsNullOrWhiteSpace(p.Name))
             .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First() with
-            {
-                Name = g.Key,
-                LeftTrigger = g.First().LeftTrigger ?? TriggerConfig.Normal,
-                RightTrigger = g.First().RightTrigger ?? TriggerConfig.Normal,
-                LightColor = ColorUtil.TryParseHex(g.First().LightColor, out _) ? g.First().LightColor : "#2F6BFF",
-                PlayerNumber = Math.Clamp(g.First().PlayerNumber, 0, 5),
-                LeftDeadzone = Math.Clamp(g.First().LeftDeadzone, 0, 0.5),
-                RightDeadzone = Math.Clamp(g.First().RightDeadzone, 0, 0.5),
-                RumbleIntensity = Math.Clamp(g.First().RumbleIntensity, 0, 100),
-            })
+            .Select(g => NormalizeProfile(g.First(), g.Key, defaults))
             .ToList();
 
         if (profiles.Count == 0)
         {
-            profiles.Add(new Profile());
+            profiles.Add(defaults);
         }
 
-        string active = profiles.Any(p => p.Name == ActiveProfile) ? ActiveProfile : profiles[0].Name;
+        string active = profiles.FirstOrDefault(p => string.Equals(p.Name, ActiveProfile?.Trim(), StringComparison.OrdinalIgnoreCase))?.Name
+            ?? profiles[0].Name;
 
         return this with
         {
@@ -112,6 +107,35 @@ public sealed record AppSettings
             UdpPort = UdpPort is > 0 and <= 65535 ? UdpPort : GameBridge.UdpProtocol.DefaultPort,
             IdleDisconnectMinutes = Math.Clamp(IdleDisconnectMinutes, 0, 240),
             LowBatteryWarning = Math.Clamp(LowBatteryWarning, 0, 50),
+        };
+    }
+
+    private static Profile NormalizeProfile(Profile p, string name, Profile defaults) => p with
+    {
+        Name = name,
+        LeftTrigger = NormalizeTrigger(p.LeftTrigger),
+        RightTrigger = NormalizeTrigger(p.RightTrigger),
+        LightColor = ColorUtil.TryParseHex(p.LightColor, out var color) ? color.ToHex() : defaults.LightColor,
+        PlayerNumber = Math.Clamp(p.PlayerNumber, 0, 5),
+        LedBrightness = Enum.IsDefined(p.LedBrightness) ? p.LedBrightness : defaults.LedBrightness,
+        MicLed = Enum.IsDefined(p.MicLed) ? p.MicLed : defaults.MicLed,
+        Emulation = Enum.IsDefined(p.Emulation) ? p.Emulation : defaults.Emulation,
+        LeftDeadzone = double.IsFinite(p.LeftDeadzone) ? Math.Clamp(p.LeftDeadzone, 0, 0.5) : defaults.LeftDeadzone,
+        RightDeadzone = double.IsFinite(p.RightDeadzone) ? Math.Clamp(p.RightDeadzone, 0, 0.5) : defaults.RightDeadzone,
+        RumbleIntensity = Math.Clamp(p.RumbleIntensity, 0, 100),
+    };
+
+    private static TriggerConfig NormalizeTrigger(TriggerConfig? config)
+    {
+        if (config is null || !Enum.IsDefined(config.Mode))
+        {
+            return TriggerConfig.Normal;
+        }
+
+        return config with
+        {
+            CustomMode = Enum.IsDefined(config.CustomMode) ? config.CustomMode : CustomTriggerMode.Off,
+            Parameters = config.Parameters ?? [],
         };
     }
 }

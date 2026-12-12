@@ -18,7 +18,6 @@
     <ServerGarbageCollector>false</ServerGarbageCollector>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>true</TieredPGO>
-    <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Sem designer: os controles são montados em código, então a serialização do designer não se aplica. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>

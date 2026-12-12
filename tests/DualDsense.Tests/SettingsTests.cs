@@ -53,6 +53,30 @@ public sealed class SettingsTests : IDisposable
         Assert.True(File.Exists(path + ".bak"));
     }
 
+    [Theory]
+    [InlineData("{ \"startMinimized\": false, \"startWithWindows\": false }")]
+    [InlineData("{ \"profiles\": null, \"activeProfile\": null }")]
+    [InlineData("{ \"profiles\": [ null, { \"name\": null }, { \"name\": \"X\", \"leftTrigger\": null, \"lightColor\": null } ] }")]
+    [InlineData("{}")]
+    public void Partial_or_null_json_loads_with_defaults(string json)
+    {
+        Directory.CreateDirectory(_dir);
+        string path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, json);
+
+        var loaded = new SettingsStore(path).Load();
+
+        Assert.NotEmpty(loaded.Profiles);
+        var profile = loaded.GetActiveProfile();
+        Assert.False(string.IsNullOrWhiteSpace(profile.Name));
+        Assert.NotNull(profile.LeftTrigger);
+        Assert.NotNull(profile.RightTrigger);
+        Assert.NotNull(profile.LeftTrigger.Parameters);
+        Assert.True(ColorUtil.TryParseHex(profile.LightColor, out _));
+        Assert.Equal(profile.Name, loaded.ActiveProfile);
+        Assert.False(File.Exists(path + ".bak"));
+    }
+
     [Fact]
     public void Normalize_fixes_bad_values()
     {

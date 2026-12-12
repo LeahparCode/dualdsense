@@ -54,8 +54,22 @@ internal static class Program
         _ = syncControl.Handle;
         var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
 
-        using var app = new AppController(ui, SettingsStore.CreateDefault());
-        app.Start();
+        AppController app;
+        try
+        {
+            app = new AppController(ui, SettingsStore.CreateDefault());
+            app.Start();
+        }
+        catch (Exception ex)
+        {
+            ReportCrash(ex);
+            MessageBox.Show(
+                $"O DualDsense não conseguiu iniciar.\n\n{ex.Message}\n\nOs detalhes foram salvos em {Path.Combine(SettingsStore.DefaultDirectory, "erros.log")}.",
+                "DualDsense", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+
+        using var appScope = app;
 
         if (options.FileLocation is not null)
         {
