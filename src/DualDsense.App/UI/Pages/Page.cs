@@ -73,6 +73,16 @@ internal abstract class Page : UserControl
         }
     }
 
+    /// <summary>
+    /// O WinForms rola a página até o controle que recebe foco mesmo quando ele já está visível,
+    /// escondendo o topo. Só rolamos quando o controle focado está fora da área visível (teclado).
+    /// </summary>
+    protected override Point ScrollToControl(Control activeControl)
+    {
+        var bounds = RectangleToClient(activeControl.RectangleToScreen(activeControl.ClientRectangle));
+        return ClientRectangle.Contains(bounds) ? DisplayRectangle.Location : base.ScrollToControl(activeControl);
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
