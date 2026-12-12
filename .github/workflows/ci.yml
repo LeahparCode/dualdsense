@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar, testar e empacotar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Testes
+        run: dotnet test tests/DualDsense.Tests -c Release
+
+      - name: Publicar versão leve (precisa do .NET 10 Desktop Runtime)
+        run: dotnet publish src/DualDsense.App -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/leve
+
+      - name: Publicar versão completa (não precisa instalar nada)
+        run: dotnet publish src/DualDsense.App -c Release -r win-x64 -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/completo
+
+      - name: Teste de fumaça com capturas de tela
+        shell: pwsh
+        run: ./tools/smoke-test.ps1 -Exe publish/leve/DualDsense.exe -Out capturas
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualDsense-leve
+          path: publish/leve/DualDsense.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DualDsense-completo
+          path: publish/completo/DualDsense.exe
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: capturas/
+
+  release:
+    name: Publicar release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefatos
+
+      - name: Montar arquivos
+        run: |
+          mkdir dist
+          cp artefatos/DualDsense-leve/DualDsense.exe dist/DualDsense.exe
+          (cd artefatos/DualDsense-completo && zip -9 ../../dist/DualDsense-completo.zip DualDsense.exe)
+          (cd dist && sha256sum DualDsense.exe DualDsense-completo.zip > SHA256SUMS.txt)
+
+      - name: Criar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "DualDsense ${GITHUB_REF_NAME}" --generate-notes

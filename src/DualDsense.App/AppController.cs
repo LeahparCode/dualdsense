@@ -1,0 +1,357 @@
+using System.Diagnostics;
+using DualDsense.App.Bridge;
+using DualDsense.App.Devices;
+using DualDsense.App.Emulation;
+using DualDsense.App.Platform;
+using DualDsense.Core.Protocol;
+using DualDsense.Core.Settings;
+
+namespace DualDsense.App;
+
+/// <summary>
+/// O "cérebro" do app: guarda as configurações, liga controles, emulação e jogos,
+/// e avisa a interface. Todos os eventos públicos chegam na thread da interface.
+/// </summary>
+public sealed class AppController : IDisposable
+{
+    private readonly SynchronizationContext _ui;
+    private readonly SettingsStore _store;
+    private readonly ViGEmHost _vigem = new();
+    private readonly ControllerHub _hub;
+    private readonly UdpBridge _udp;
+    private readonly System.Threading.Timer _saveTimer;
+    private readonly System.Threading.Timer _housekeepingTimer;
+    private readonly HashSet<string> _lowBatteryWarned = new(StringComparer.OrdinalIgnoreCase);
+    private TextFileBridge? _textFile;
+    private AppSettings _settings;
+
+    public AppController(SynchronizationContext ui, SettingsStore store)
+    {
+        _ui = ui;
+        _store = store;
+        _settings = store.Load();
+        _hub = new ControllerHub(_vigem, _settings.GetActiveProfile());
+        _udp = new UdpBridge(UdpStatus, _hub.Dispatch);
+        _saveTimer = new System.Threading.Timer(_ => SaveNow(), null, Timeout.Infinite, Timeout.Infinite);
+        _housekeepingTimer = new System.Threading.Timer(_ => Housekeeping(), null, Timeout.Infinite, Timeout.Infinite);
+
+        _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
+        _hub.BatteryChanged += OnBatteryChanged;
+        _hub.MuteButtonPressed += OnMuteButtonPressed;
+        _udp.PacketReceived += () => Post(() => GameActivity?.Invoke());
+    }
+
+    public event Action? ControllersChanged;
+    public event Action? SettingsChanged;
+    public event Action? GameActivity;
+    public event Action<string, string>? Notification;
+
+    public AppSettings Settings => _settings;
+    public Profile ActiveProfile => _settings.GetActiveProfile();
+    public IReadOnlyList<ControllerSession> Controllers => _hub.Sessions;
+    public ControllerSession? PrimaryController => _hub.Primary;
+    public ViGEmHost ViGEm => _vigem;
+    public UdpBridge Udp => _udp;
+    public TextFileBridge? TextFile => _textFile;
+    public bool GameHasControl => Controllers.Any(c => c.Composer.GameHasControl);
+
+    public void Start()
+    {
+        _hub.Start();
+        ApplyUdp();
+        _housekeepingTimer.Change(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        if (StartupRegistration.IsEnabled() != _settings.StartWithWindows)
+        {
+            TrySetStartup(_settings.StartWithWindows);
+        }
+    }
+
+    // ---------- Configurações e perfis ----------
+
+    public void UpdateSettings(Func<AppSettings, AppSettings> change)
+    {
+        var before = _settings;
+        _settings = change(_settings).Normalize();
+
+        if (before.StartWithWindows != _settings.StartWithWindows)
+        {
+            TrySetStartup(_settings.StartWithWindows);
+        }
+
+        if (before.UdpEnabled != _settings.UdpEnabled || before.UdpPort != _settings.UdpPort ||
+            before.DsxCompatibilityFiles != _settings.DsxCompatibilityFiles)
+        {
+            ApplyUdp();
+        }
+
+        if (before.GetActiveProfile() != _settings.GetActiveProfile())
+        {
+            _hub.ApplyProfile(_settings.GetActiveProfile());
+        }
+
+        if (before.MuteButtonControlsWindowsMic && !_settings.MuteButtonControlsWindowsMic)
+        {
+            foreach (var c in Controllers)
+            {
+                c.Composer.SetMicOverride(null);
+            }
+        }
+
+        ScheduleSave();
+        SettingsChanged?.Invoke();
+    }
+
+    public void UpdateActiveProfile(Func<Profile, Profile> change)
+    {
+        UpdateSettings(s =>
+        {
+            var active = s.GetActiveProfile();
+            var updated = change(active) with { Name = active.Name };
+            var profiles = s.Profiles.Select(p => p.Name == active.Name ? updated : p).ToList();
+            return s with { Profiles = profiles };
+        });
+    }
+
+    public void SwitchProfile(string name) => UpdateSettings(s => s with { ActiveProfile = name });
+
+    public string AddProfile(string requestedName)
+    {
+        string name = UniqueName(string.IsNullOrWhiteSpace(requestedName) ? "Novo perfil" : requestedName.Trim());
+        UpdateSettings(s => s with
+        {
+            Profiles = [.. s.Profiles, s.GetActiveProfile() with { Name = name }],
+            ActiveProfile = name,
+        });
+        return name;
+    }
+
+    public bool RenameActiveProfile(string newName)
+    {
+        newName = newName.Trim();
+        string current = _settings.ActiveProfile;
+        if (newName.Length == 0 || newName == current ||
+            _settings.Profiles.Any(p => string.Equals(p.Name, newName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        UpdateSettings(s => s with
+        {
+            Profiles = s.Profiles.Select(p => p.Name == current ? p with { Name = newName } : p).ToList(),
+            ActiveProfile = newName,
+        });
+        return true;
+    }
+
+    public bool DeleteActiveProfile()
+    {
+        if (_settings.Profiles.Count <= 1)
+        {
+            return false;
+        }
+
+        string current = _settings.ActiveProfile;
+        UpdateSettings(s =>
+        {
+            var remaining = s.Profiles.Where(p => p.Name != current).ToList();
+            return s with { Profiles = remaining, ActiveProfile = remaining[0].Name };
+        });
+        return true;
+    }
+
+    private string UniqueName(string baseName)
+    {
+        string name = baseName;
+        for (int i = 2; _settings.Profiles.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)); i++)
+        {
+            name = $"{baseName} ({i})";
+        }
+
+        return name;
+    }
+
+    // ---------- Ações ----------
+
+    public void ResetGameControl() => _hub.ResetGameLayers();
+
+    public void RetryEmulation() => _hub.RetryEmulation();
+
+    public void TestRumble(ControllerSession session, bool left, bool right)
+    {
+        session.Composer.SetTestRumble(left ? (byte)255 : (byte)0, right ? (byte)255 : (byte)0);
+        _ = Task.Delay(700).ContinueWith(_ => session.Composer.SetTestRumble(0, 0), TaskScheduler.Default);
+    }
+
+    public bool DisconnectBluetooth(ControllerSession session)
+    {
+        if (session.Device.Connection != ConnectionType.Bluetooth || session.Device.BluetoothAddress is not { } address)
+        {
+            return false;
+        }
+
+        return BluetoothControl.Disconnect(address);
+    }
+
+    public bool ApplyHidHide(bool hide)
+    {
+        var paths = Controllers.Select(c => c.Device.DevicePath).ToList();
+        bool ok = HidHide.Apply(paths, hide);
+        if (ok)
+        {
+            UpdateSettings(s => s with { HideRealController = hide });
+        }
+
+        return ok;
+    }
+
+    /// <summary>Modo "arquivo de texto" (DualSenseX 1.x): ativado pelos argumentos --FileLocation e --GameName.</summary>
+    public void StartTextFileMode(string filePath, string? gameName)
+    {
+        _textFile?.Dispose();
+        _textFile = new TextFileBridge(filePath, gameName, _hub.Dispatch);
+        _textFile.Updated += () => Post(() => GameActivity?.Invoke());
+        Post(() =>
+        {
+            Notification?.Invoke("Modo jogo ativado", $"Lendo os gatilhos de {_textFile.GameName}.");
+            GameActivity?.Invoke();
+        });
+    }
+
+    public void StopTextFileMode()
+    {
+        _textFile?.Dispose();
+        _textFile = null;
+        _hub.ResetGameLayers();
+        GameActivity?.Invoke();
+    }
+
+    // ---------- Internos ----------
+
+    private (bool Connected, int Battery) UdpStatus()
+    {
+        var primary = _hub.Primary;
+        return primary is null ? (false, 0) : (true, Math.Max(primary.Device.State.BatteryPercent, 0));
+    }
+
+    private void ApplyUdp()
+    {
+        if (!_settings.UdpEnabled)
+        {
+            _udp.Stop();
+        }
+        else if (_udp.Start(_settings.UdpPort) && _settings.DsxCompatibilityFiles)
+        {
+            DsxCompatibility.WritePort(_settings.UdpPort);
+        }
+
+        Post(() => GameActivity?.Invoke());
+    }
+
+    private void OnBatteryChanged(ControllerSession session)
+    {
+        var state = session.Device.State;
+        int threshold = _settings.LowBatteryWarning;
+        string key = session.Device.DevicePath;
+
+        if (state.BatteryStatus != BatteryStatus.Discharging || state.BatteryPercent > threshold + 5)
+        {
+            lock (_lowBatteryWarned)
+            {
+                _lowBatteryWarned.Remove(key);
+            }
+        }
+        else if (threshold > 0 && state.BatteryPercent <= threshold)
+        {
+            bool first;
+            lock (_lowBatteryWarned)
+            {
+                first = _lowBatteryWarned.Add(key);
+            }
+
+            if (first)
+            {
+                Post(() => Notification?.Invoke("Bateria fraca", $"O {session.Device.ProductName} está com {state.BatteryPercent}% de bateria."));
+            }
+        }
+
+        Post(() => ControllersChanged?.Invoke());
+    }
+
+    private void OnMuteButtonPressed(ControllerSession session)
+    {
+        if (!_settings.MuteButtonControlsWindowsMic)
+        {
+            return;
+        }
+
+        bool? muted = WindowsMicrophone.ToggleMute();
+        if (muted is { } m)
+        {
+            foreach (var c in Controllers)
+            {
+                c.Composer.SetMicOverride(m ? MicLedMode.On : MicLedMode.Off);
+            }
+
+            Post(() => Notification?.Invoke(m ? "Microfone desligado" : "Microfone ligado", string.Empty));
+        }
+    }
+
+    private void Housekeeping()
+    {
+        int minutes = _settings.IdleDisconnectMinutes;
+        if (minutes <= 0)
+        {
+            return;
+        }
+
+        foreach (var session in Controllers)
+        {
+            if (session.Device.Connection == ConnectionType.Bluetooth && session.IdleTime >= TimeSpan.FromMinutes(minutes))
+            {
+                if (DisconnectBluetooth(session))
+                {
+                    Post(() => Notification?.Invoke("Controle desligado", $"Ficou {minutes} min parado e foi desligado para poupar bateria."));
+                }
+            }
+        }
+    }
+
+    private void TrySetStartup(bool enabled)
+    {
+        try
+        {
+            StartupRegistration.Set(enabled);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Debug.WriteLine($"Não foi possível alterar a inicialização: {ex.Message}");
+        }
+    }
+
+    private void ScheduleSave() => _saveTimer.Change(600, Timeout.Infinite);
+
+    private void SaveNow()
+    {
+        try
+        {
+            _store.Save(_settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Post(() => Notification?.Invoke("Não foi possível salvar", ex.Message));
+        }
+    }
+
+    private void Post(Action action) => _ui.Post(_ => action(), null);
+
+    public void Dispose()
+    {
+        _housekeepingTimer.Dispose();
+        _saveTimer.Dispose();
+        SaveNow();
+        _textFile?.Dispose();
+        _udp.Dispose();
+        _hub.Dispose();
+        _vigem.Dispose();
+    }
+}
