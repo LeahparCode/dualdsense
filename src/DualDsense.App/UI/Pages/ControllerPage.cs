@@ -14,7 +14,7 @@ internal sealed class ControllerPage : Page
     private static ControllerModel _model = ControllerModel.DualSense;
 
     private readonly BatteryIndicator _battery;
-    private readonly ControllerArt _view;
+    private readonly ControllerPhoto _view;
     private readonly Button _rumbleLeft;
     private readonly Button _rumbleRight;
     private readonly Button _disconnect;
@@ -86,7 +86,7 @@ internal sealed class ControllerPage : Page
         model.Items.AddRange(["DualSense", "DualShock 4"]);
         model.SelectedIndex = (int)_model;
         live.AddRow(modelLabel, model);
-        _view = live.Add(new ControllerArt { Width = live.ContentWidth, Height = 330, Model = _model });
+        _view = live.Add(new ControllerPhoto { Width = live.ContentWidth, Height = 540, Model = _model });
         model.SelectedIndexChanged += (_, _) =>
         {
             _model = (ControllerModel)model.SelectedIndex;
