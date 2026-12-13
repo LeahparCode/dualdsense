@@ -69,7 +69,7 @@ internal sealed class MainForm : Form
         _sidebarBatteryIcon = new BatteryIndicator(compact: true) { Width = 170, Visible = false };
 
         // Troca de tema (claro/escuro): a janela é recriada com as cores novas.
-        var themeButton = Theme.Button(Theme.IsDark ? "☀  Tema claro" : "☾  Tema escuro");
+        var themeButton = Theme.Button(Theme.IsDark ? "Tema claro" : "Tema escuro");
         themeButton.AccessibleName = Theme.IsDark ? "Mudar para o tema claro" : "Mudar para o tema escuro";
         themeButton.Margin = new Padding(0, 0, 0, 14);
         themeButton.Click += (_, _) => ToggleTheme();

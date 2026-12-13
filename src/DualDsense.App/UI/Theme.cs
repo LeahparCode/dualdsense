@@ -25,8 +25,8 @@ internal static partial class Theme
         Good: Color.FromArgb(61, 214, 140),
         Warn: Color.FromArgb(245, 185, 66),
         Bad: Color.FromArgb(255, 92, 92),
-        ControllerBody: Color.FromArgb(44, 50, 64),
-        ControllerPlate: Color.FromArgb(22, 25, 33));
+        ControllerBody: Color.FromArgb(62, 70, 88),
+        ControllerPlate: Color.FromArgb(20, 23, 30));
 
     private static readonly Palette LightPalette = new(
         IsDark: false,

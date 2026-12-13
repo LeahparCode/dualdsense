@@ -69,6 +69,9 @@ $process.Refresh()
 [void][Win32.Window]::ShowWindow($process.MainWindowHandle, 3)
 Start-Sleep -Milliseconds 800
 [void]$shell.AppActivate($process.Id)
+[System.Windows.Forms.SendKeys]::SendWait("^1")
+Start-Sleep -Milliseconds 1200
+Save-Screen "7-controle-maximizada"
 [System.Windows.Forms.SendKeys]::SendWait("^6")
 Start-Sleep -Milliseconds 1200
 Save-Screen "7-configuracoes-maximizada"

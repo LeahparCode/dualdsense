@@ -73,7 +73,7 @@ internal sealed class ControllerArt : Control
         g.TranslateTransform(offsetX, 4);
         g.ScaleTransform(scale, scale);
 
-        int alpha = _connected ? 255 : 110;
+        int alpha = _connected ? 255 : 175;
         var s = _connected ? _state : ControllerState.Neutral;
         bool ds = _model == ControllerModel.DualSense;
         string prefix = ds ? "DualSense" : "DualShock4";

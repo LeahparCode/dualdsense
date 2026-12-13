@@ -50,7 +50,9 @@ internal sealed class LightsPage : Page
             _effect.Items.Add(e.Name);
         }
 
-        bar.AddRow(Theme.Label("Efeito", Theme.Small, Theme.SubText), _effect);
+        var effectLabel = Theme.Label("Efeito", Theme.Small, Theme.SubText);
+        effectLabel.Margin = new Padding(0, 9, 8, 0);
+        bar.AddRow(effectLabel, _effect);
         _effectDescription = bar.Add(Theme.Paragraph(string.Empty, bar.ContentWidth));
 
         _color1 = new Swatch(Color.Black, 36) { AccessibleName = "Cor 1" };
