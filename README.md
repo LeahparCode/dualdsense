@@ -9,55 +9,92 @@
 </p>
 
 <p align="center">
-  DualSense e DualShock 4 no PC, sem peso.<br>
-  Gatilhos adaptativos, luzes, emulação de Xbox 360 e DualShock 4, e compatibilidade com mods feitos para o DSX.
+  <b>Seu DualSense e seu DualShock 4 funcionando de verdade no PC, num app leve, bonito e em português.</b><br>
+  Gatilhos adaptativos, barra de luz com efeitos, vibração, emulação de Xbox 360 e DualShock 4, bateria na bandeja e teste ao vivo de todos os botões.
+</p>
+
+<p align="center">
+  <img src="docs/telas/controle.jpg" width="49%" alt="Tela Controle com a foto do DualSense e o teste ao vivo">
+  <img src="docs/telas/luzes-claro.jpg" width="49%" alt="Página Luzes no tema claro">
 </p>
 
 ---
 
-## Por que existe
+## O que é
 
-O DualSenseX gratuito ficou pesado e parado no tempo. O DualDsense foi escrito do zero para fazer o essencial muito bem, gastando o mínimo do seu PC:
+O DualDsense é um aplicativo para Windows que faz a ponte entre o seu controle da PlayStation e os jogos de PC. Ele conecta o controle por cabo ou Bluetooth, mostra a bateria, deixa você personalizar luzes e gatilhos e, quando o jogo só entende controle de Xbox, cria um controle virtual para ele. Tudo isso rodando quietinho na bandeja, ao lado do relógio.
 
-- **~1 MB** no download da versão leve. Sem fundos animados, sem anúncios, sem atualizador rodando o tempo todo.
-- **Vive na bandeja.** Ao fechar a janela ela é destruída de verdade e a memória volta para o Windows; só a ponte com o controle continua rodando.
-- **Sem polling.** A leitura do controle espera o próximo relatório do próprio controle, e a escrita só acontece quando algo muda (cor, gatilho, vibração).
-- **Nada de administrador.** O app roda como usuário comum. Só o HidHide (opcional) pede permissão, e só quando você ativa.
-- **Feito para ser usado com teclado e leitor de tela:** todos os controles têm nome acessível, e `Ctrl+1` a `Ctrl+6` trocam de seção.
+Foi pensado para três coisas:
+
+- **Ser leve.** O executável tem menos de 2 MB. Sem fundo animado, sem anúncios, sem serviço rodando à toa. Ao fechar a janela, ela é destruída de verdade e a memória volta para o Windows; só a ponte com o controle continua ativa.
+- **Ser simples.** Tudo em português, com explicação ao lado de cada opção. Se o controle não aparecer, o próprio app diz o motivo e oferece a solução.
+- **Ser bonito.** Tema escuro e claro, fotos reais dos controles no teste ao vivo e um aviso de conexão no estilo das conquistas do Xbox 360.
 
 ## Recursos
 
-| | |
-|---|---|
-| **Conexão** | USB e Bluetooth, detecção automática ao conectar e desconectar, vários controles ao mesmo tempo |
-| **Controles** | DualSense, DualSense Edge e DualShock 4 (1ª e 2ª geração e o adaptador sem fio da Sony). No DualShock 4 funcionam botões, analógicos, touchpad, giroscópio, vibração, barra de luz e bateria; ele não tem gatilhos adaptativos, LEDs de jogador nem botão de microfone |
-| **Gatilhos adaptativos** | Resistência, arma semiautomática e automática, arco, galope, máquina, vibração, predefinições (suave a travado, GameCube, serrilhado) e modo avançado com valores crus |
-| **Luzes** | Cor da barra de luz, barra mostrando a bateria, LEDs de jogador, brilho e LED do microfone |
-| **Emulação** | Xbox 360 (máxima compatibilidade) ou DualShock 4 (com giroscópio, acelerômetro e touchpad), zona morta radial, intensidade da vibração |
-| **Jogos e mods** | Servidor UDP compatível com os mods do DSX/DualSenseX v2 e modo "arquivo de texto" do DualSenseX 1.x |
-| **Perfis** | Quantos quiser, troca rápida pela janela ou pelo menu da bandeja |
-| **Bateria** | Percentual no ícone da bandeja, aviso de bateria fraca, desligamento automático do Bluetooth após X minutos parado |
-| **Microfone** | O botão de microfone do controle pode ligar e desligar o microfone do Windows (o LED acompanha) |
-| **HidHide** | Esconde o DualSense original dos jogos para evitar comandos em dobro |
+### Controles
+- **DualSense** e **DualSense Edge** (PlayStation 5).
+- **DualShock 4** de 1ª e 2ª geração e o adaptador sem fio da Sony (PlayStation 4).
+- Por **cabo USB** ou **Bluetooth**, com detecção automática ao conectar e desconectar e vários controles ao mesmo tempo.
+
+### Aviso de conexão
+Ao conectar um controle, aparece no centro inferior da tela um aviso no estilo das conquistas do Xbox 360: o círculo surge, a pílula se estende com **"Controle conectado"** e o modelo do controle, um brilho passa por ela e, alguns segundos depois, ela se recolhe. Não rouba o foco do jogo e pode ser desligado em Configurações.
+
+<p align="center"><img src="docs/telas/aviso.jpg" alt="Aviso Controle conectado"></p>
+
+### Teste ao vivo
+Fotos de frente e de cima do controle conectado, com cada botão acendendo quando é apertado: direcional, botões de ação, L1/R1, L2/R2 enchendo conforme a pressão, analógicos mostrando a posição, toques no touchpad, barra de luz e LEDs de jogador na cor real.
+
+### Gatilhos adaptativos (DualSense)
+Resistência, arma semiautomática e automática, arco, galope, máquina, vibração, predefinições de "muito suave" a "travado", e um modo avançado com valores crus. O efeito é aplicado na hora, enquanto você ajusta.
+
+### Barra de luz
+Cor fixa, **arco-íris**, **respiração**, **alternar duas cores**, **piscar** e **mostrar bateria**, com ajuste de velocidade e brilho e uma prévia animada idêntica ao que o controle mostra. No DualSense também dá para escolher os LEDs de jogador e o LED do microfone.
+
+### Emulação
+- **Xbox 360**, a escolha mais compatível com jogos de PC.
+- **DualShock 4**, que mantém giroscópio, acelerômetro, touchpad e os ícones de PlayStation nos jogos que suportam.
+- Zona morta dos analógicos, intensidade da vibração e opção de usar o botão de microfone como botão extra.
+- Integração opcional com o **HidHide**, para os jogos enxergarem só o controle virtual e não receberem comandos em dobro.
+
+### Bateria e Bluetooth
+- Bateria desenhada na janela e no ícone da bandeja, com animação de carga quando está no carregador.
+- Aviso de bateria fraca.
+- Desligamento automático do controle Bluetooth depois de alguns minutos parado, e botão para desligá-lo na hora.
+
+### Jogos e mods
+- **Servidor UDP local** (`127.0.0.1`, porta `6969`, configurável) compatível com os mods de gatilhos adaptativos para PC que usam o protocolo UDP mais difundido da comunidade. Os mods mudam gatilhos, barra de luz e LEDs durante o jogo, e um botão devolve o controle ao seu perfil quando quiser.
+- **Modo arquivo de texto** para jogos antigos que escrevem os efeitos dos gatilhos num `.txt`.
+
+### Perfis e preferências
+- Quantos perfis quiser (um por jogo, por exemplo), com troca pela janela ou pelo menu da bandeja.
+- Tema escuro e claro (botão na barra lateral ou **Ctrl+T**).
+- Iniciar com o Windows e abrir minimizado.
+- O botão de microfone do controle pode ligar e desligar o microfone do Windows.
+- Atalhos de teclado (**Ctrl+1** a **Ctrl+6** trocam de seção) e nomes acessíveis para leitores de tela.
+
+### Diagnóstico
+Se o controle não aparecer, a tela Controle explica o motivo em português (não pareado, pareado mas desconectado, erro de driver, outro programa usando o controle ou bloqueio do HidHide) e oferece a correção. O botão **Copiar diagnóstico** gera um relatório completo para pedir ajuda.
 
 ## Instalação
 
-1. Baixe na página de [Releases](../../releases):
-   - **`DualDsense.exe` (leve, ~1 MB):** precisa do [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0) instalado.
-   - **`DualDsense-completo.zip`:** já traz o .NET dentro. Maior, mas não precisa instalar nada.
-2. Para a emulação de Xbox 360 / DualShock 4, instale o driver [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest).
-3. Opcional: para esconder o controle original dos jogos, instale o [HidHide](https://github.com/nefarius/HidHide/releases/latest) e reinicie o Windows.
-4. Abra o `DualDsense.exe` e conecte o controle por cabo ou Bluetooth. Ele aparece sozinho.
+1. Baixe a versão mais recente na página de [Releases](../../releases):
+   - **`DualDsense.exe` (leve, ~2 MB):** precisa do [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0).
+   - **`DualDsense-completo.zip`:** já traz o .NET dentro. É maior, mas não precisa instalar nada.
+2. Coloque o `DualDsense.exe` numa pasta fixa, por exemplo `C:\DualDsense\`, e abra.
+3. Para a emulação de Xbox 360 ou DualShock 4, instale o driver [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest).
+4. Opcional: para esconder o controle original dos jogos, instale o [HidHide](https://github.com/nefarius/HidHide/releases/latest).
+5. Conecte o controle pelo cabo ou pareie pelo Bluetooth do Windows (segure **Create + PS** no DualSense ou **Share + PS** no DualShock 4 até a luz piscar rápido). Ele aparece sozinho.
 
 **Requisitos:** Windows 10 ou 11, 64 bits.
 
-As configurações ficam em `%APPDATA%\DualDsense\settings.json` (texto legível, pode ser copiado entre PCs).
+**Atualizar:** é só abrir o `.exe` novo. Se uma versão anterior estiver rodando na bandeja, ela fecha sozinha e a nova assume.
 
-## Para jogos e mods
+As configurações ficam em `%APPDATA%\DualDsense\settings.json`, num formato de texto legível que dá para copiar entre PCs.
 
-### UDP (formato do DSX v2)
+## Para desenvolvedores de mods
 
-O DualDsense escuta em `127.0.0.1:6969` (porta configurável) e entende o mesmo JSON dos mods feitos para o DSX/DualSenseX:
+O servidor UDP recebe pacotes JSON como este:
 
 ```json
 {"instructions":[
@@ -66,14 +103,11 @@ O DualDsense escuta em `127.0.0.1:6969` (porta configurável) e entende o mesmo 
 ]}
 ```
 
-- `type`: 1 gatilho, 2 cor da barra, 3 LEDs de jogador, 4 limiar do gatilho, 5 LED do microfone, 6 LEDs de jogador (nova revisão), 7 voltar às configurações do usuário.
-- Gatilho: `[controle, lado (1 = L2, 2 = R2), modo, parâmetros…]`, com os mesmos modos e faixas do DSX v2.
-- A resposta tem o mesmo formato (`Status`, `TimeReceived`, `isControllerConnected`, `BatteryLevel`).
-- Com a opção de compatibilidade ligada, a porta também é gravada em `C:\Temp\DualSenseX\DualSenseX_PortNumber.txt`, onde os mods do DSX a procuram. Feche o DSX antes, porque os dois usam a mesma porta.
+- `type`: 1 gatilho, 2 cor da barra de luz, 3 LEDs de jogador, 4 limiar do gatilho, 5 LED do microfone, 6 LEDs de jogador (padrões do PS5), 7 voltar às configurações do usuário.
+- Gatilho: `[controle, lado (1 = L2, 2 = R2), modo, parâmetros…]`. Os modos vão de 0 (normal) a 18 (máquina), com as faixas de parâmetros mostradas na página Gatilhos.
+- A resposta traz `Status`, `TimeReceived`, `isControllerConnected` e `BatteryLevel`.
 
-### Arquivo de texto (DualSenseX 1.x)
-
-Jogos antigos escrevem um `.txt` com linhas como `LeftTrigger=Resistance` e `ForceLeftTrigger=(0)(8)` e abrem o app por um `.bat`. Funciona igual: no `.bat` do jogo, troque `DualSenseX.exe` por `DualDsense.exe`. Os argumentos são os mesmos:
+No modo arquivo de texto, o jogo escreve linhas como `LeftTrigger=Resistance` e `ForceLeftTrigger=(0)(8)` e abre o app assim:
 
 ```bat
 START /B DualDsense.exe --GameName MeuJogo --FileLocation "%~dp0gatilhos.txt"
@@ -93,32 +127,33 @@ dotnet test tests/DualDsense.Tests
 dotnet publish src/DualDsense.App -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -o publish/leve
 ```
 
-O núcleo (`DualDsense.Core`) não depende do Windows e é todo coberto por testes; dá para compilar e testar no Linux. O app (`DualDsense.App`) é Windows Forms e compila em qualquer sistema com `EnableWindowsTargeting`, mas só roda no Windows. A cada push, o GitHub Actions compila, testa, abre o app num Windows real e guarda capturas de cada tela nos artefatos.
+O núcleo (`DualDsense.Core`) não depende do Windows e é todo coberto por testes, então compila e testa no Linux também. O app (`DualDsense.App`) é Windows Forms e só roda no Windows. A cada push, o GitHub Actions compila, roda os testes, abre o app num Windows de verdade, passa por todas as telas nos dois temas e testa o reinício. Ao publicar uma release, ele anexa os executáveis automaticamente.
 
 ### Estrutura
 
 ```
-src/DualDsense.Core      protocolo do DualSense, efeitos de gatilho, emulação (puro, testável)
-  Protocol/              relatórios de entrada e saída, CRC do Bluetooth
-  Triggers/              efeitos adaptativos e modos compatíveis com o DSX
+src/DualDsense.Core      protocolos e lógica, sem dependência do Windows
+  Protocol/              relatórios do DualSense e do DualShock 4, CRC do Bluetooth
+  Triggers/              efeitos dos gatilhos adaptativos
   Emulation/             mapeamento Xbox 360 e relatório do DualShock 4 virtual
   GameBridge/            UDP e arquivo de texto dos jogos
-  Control/               composição perfil + jogo + testes, detecção de inatividade
+  Control/               composição perfil + jogo, efeitos de luz, diagnóstico
   Settings/              perfis e configurações em JSON
-src/DualDsense.App       app Windows: HID, ViGEm, bandeja, interface
+  Graphics/              leitor de caminhos vetoriais
+src/DualDsense.App       app Windows: HID, ViGEm, bandeja, interface, aviso de conexão
 tests/DualDsense.Tests   testes do núcleo
-tools/                   ícone e teste de fumaça
+tools/                   ícone, posições dos botões nas fotos, preparo das fotos, teste de fumaça
 ```
 
-## O que não faz (ainda)
+## O que ainda não faz
 
-- Áudio e vibração háptica gerada pelo som (o "haptic feedback" de verdade, que usa o canal de áudio do controle).
+- Áudio e vibração háptica gerada pelo som do jogo.
 - Mapear botões para teclado e mouse.
 - Usar o touchpad como mouse.
 
 ## Aviso
 
-O DualDsense é um projeto independente da Leahpar Code. Não é afiliado, patrocinado nem endossado pela Sony Interactive Entertainment, nem pelo DSX/DualSenseX ou seus autores, e não contém código deles: o DualSenseX tem código fechado, e este programa foi escrito do zero a partir do protocolo público do DualSense e da interface documentada para jogos. DualSense, DualShock e PlayStation são marcas da Sony Interactive Entertainment.
+O DualDsense é um projeto independente da Leahpar Code, escrito do zero a partir do protocolo público dos controles. Não é afiliado, patrocinado nem endossado pela Sony Interactive Entertainment. DualSense, DualShock e PlayStation são marcas da Sony Interactive Entertainment. As fotos dos controles são da Sony e servem só para ilustrar o teste ao vivo.
 
 Bibliotecas de terceiros: veja [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
