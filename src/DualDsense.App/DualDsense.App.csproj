@@ -29,6 +29,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets\LeahparCode.png" LogicalName="LeahparCode.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DualDsense.Core\DualDsense.Core.csproj" />
   </ItemGroup>
 

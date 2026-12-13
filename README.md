@@ -5,7 +5,11 @@
 <h1 align="center">DualDsense</h1>
 
 <p align="center">
-  O controle DualSense no PC, sem peso. Desenvolvido por <b>Leahpar Code</b>.<br>
+  <a href="https://leahparcode.onrender.com"><img src="docs/leahpar-code.png" height="22" alt="" align="center"> Leahpar Code</a>
+</p>
+
+<p align="center">
+  O controle DualSense no PC, sem peso.<br>
   Gatilhos adaptativos, luzes, emulação de Xbox 360 e DualShock 4, e compatibilidade com mods feitos para o DSX.
 </p>
 
@@ -119,4 +123,8 @@ Bibliotecas de terceiros: veja [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
-<p align="center">© 2026 Leahpar Code</p>
+<p align="center">
+  Desenvolvido por
+  <a href="https://leahparcode.onrender.com"><img src="docs/leahpar-code.png" height="22" alt="" align="center"> <b>Leahpar Code</b></a>
+  · © 2026
+</p>

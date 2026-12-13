@@ -63,6 +63,16 @@ for ($i = 0; $i -lt $pages.Count; $i++) {
     Save-Screen ("{0}-{1}" -f ($i + 1), $pages[$i])
 }
 
+# Configurações com a janela maximizada, para mostrar os cartões do fim (créditos e "Sobre").
+Add-Type -Namespace Win32 -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);'
+$process.Refresh()
+[void][Win32.Window]::ShowWindow($process.MainWindowHandle, 3)
+Start-Sleep -Milliseconds 800
+[void]$shell.AppActivate($process.Id)
+[System.Windows.Forms.SendKeys]::SendWait("^6")
+Start-Sleep -Milliseconds 1200
+Save-Screen "7-configuracoes-maximizada"
+
 if ($process.HasExited) {
     Show-CrashDetails
     throw "O DualDsense fechou durante o teste (código $($process.ExitCode))."
