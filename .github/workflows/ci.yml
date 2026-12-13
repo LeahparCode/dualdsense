@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]
   pull_request:
   release:
     types: [published]
@@ -13,6 +13,10 @@ on:
         description: "Imprimir as capturas de tela no log"
         type: boolean
         default: false
+      anexar_na_release:
+        description: "Tag de uma release já criada para anexar os arquivos (ex.: 1.0.7). Vazio = não publica."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -23,6 +27,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Ao anexar a uma release já criada, compila exatamente o código daquela tag.
+          ref: ${{ inputs.anexar_na_release || github.ref }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -61,7 +68,10 @@ jobs:
 
   release:
     name: Publicar release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Tags com ou sem "v" (v1.0.7 ou 1.0.7), ou execução manual apontando uma release.
+    if: startsWith(github.ref, 'refs/tags/') || inputs.anexar_na_release != ''
+    env:
+      TAG: ${{ inputs.anexar_na_release || github.ref_name }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -84,8 +94,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --title "DualDsense ${GITHUB_REF_NAME}" --generate-notes
+            gh release create "${TAG}" dist/* --repo "${GITHUB_REPOSITORY}" --title "DualDsense ${TAG}" --generate-notes
           fi
