@@ -1,6 +1,7 @@
 using DualDsense.App.UI.Controls;
 using DualDsense.App.UI.Pages;
 using DualDsense.Core.Protocol;
+using DualDsense.Core.Settings;
 
 namespace DualDsense.App.UI;
 
@@ -16,6 +17,8 @@ internal sealed class MainForm : Form
     private readonly ComboBox _profiles;
     private readonly Label _sidebarStatus;
     private readonly Label _sidebarBattery;
+    private readonly BatteryIndicator _sidebarBatteryIcon;
+    private int _pageIndex;
     private readonly List<(NavButton Button, Func<Page> Factory)> _nav = [];
     private readonly System.Windows.Forms.Timer _tick = new() { Interval = 33 };
     private Page? _page;
@@ -63,6 +66,14 @@ internal sealed class MainForm : Form
         _sidebarStatus = Theme.Label(string.Empty, Theme.Small, Theme.SubText);
         _sidebarStatus.MaximumSize = new Size(170, 0);
         _sidebarBattery = Theme.Label(string.Empty, Theme.BodyBold);
+        _sidebarBatteryIcon = new BatteryIndicator(compact: true) { Width = 170, Visible = false };
+
+        // Troca de tema (claro/escuro): a janela é recriada com as cores novas.
+        var themeButton = Theme.Button(Theme.IsDark ? "☀  Tema claro" : "☾  Tema escuro");
+        themeButton.AccessibleName = Theme.IsDark ? "Mudar para o tema claro" : "Mudar para o tema escuro";
+        themeButton.Margin = new Padding(0, 0, 0, 14);
+        themeButton.Click += (_, _) => ToggleTheme();
+
         var statusBox = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
@@ -72,6 +83,8 @@ internal sealed class MainForm : Form
             BackColor = Theme.Sidebar,
             Padding = new Padding(6, 0, 0, 0),
         };
+        statusBox.Controls.Add(themeButton);
+        statusBox.Controls.Add(_sidebarBatteryIcon);
         statusBox.Controls.Add(_sidebarBattery);
         statusBox.Controls.Add(_sidebarStatus);
 
@@ -119,6 +132,7 @@ internal sealed class MainForm : Form
         var tips = new ToolTip();
         tips.SetToolTip(newProfile, "Novo perfil (cópia do atual)");
         tips.SetToolTip(profileMenuButton, "Renomear ou excluir o perfil");
+        tips.SetToolTip(themeButton, "Trocar o tema (Ctrl+T)");
 
         var profileMenu = new ContextMenuStrip { Renderer = new DarkMenuRenderer(), ShowImageMargin = false };
         profileMenu.Items.Add("Renomear perfil…", null, (_, _) => RenameProfile());
@@ -135,7 +149,17 @@ internal sealed class MainForm : Form
 
         _content = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Background };
 
+        // Versão, discreta, no canto inferior direito.
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 22, BackColor = Theme.Background };
+        string version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? string.Empty;
+        var versionLabel = Theme.Label($"v{version}", Theme.Small, Theme.SubText);
+        versionLabel.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
+        versionLabel.AccessibleName = $"Versão {version}";
+        footer.Controls.Add(versionLabel);
+        footer.Layout += (_, _) => versionLabel.Location = new Point(footer.Width - versionLabel.Width - 14, footer.Height - versionLabel.Height - 4);
+
         Controls.Add(_content);
+        Controls.Add(footer);
         Controls.Add(header);
         Controls.Add(sidebar);
 
@@ -169,11 +193,16 @@ internal sealed class MainForm : Form
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        // Ctrl+1..6 troca de seção.
+        // Ctrl+1..6 troca de seção; Ctrl+T troca o tema.
         if (e.Control && e.KeyCode is >= Keys.D1 and <= Keys.D6)
         {
             Navigate(e.KeyCode - Keys.D1);
             e.Handled = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.T)
+        {
+            e.Handled = true;
+            ToggleTheme();
         }
     }
 
@@ -186,6 +215,14 @@ internal sealed class MainForm : Form
         stack.Controls.Add(button);
     }
 
+    private void ToggleTheme() =>
+        _app.UpdateSettings(s => s with { Theme = s.Theme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark });
+
+    /// <summary>Seção aberta (para reabrir a mesma ao trocar de tema).</summary>
+    public int CurrentPage => _pageIndex;
+
+    public void ShowPage(int index) => Navigate(index);
+
     private void Navigate(int index)
     {
         if (index < 0 || index >= _nav.Count)
@@ -193,6 +230,7 @@ internal sealed class MainForm : Form
             return;
         }
 
+        _pageIndex = index;
         for (int i = 0; i < _nav.Count; i++)
         {
             _nav[i].Button.Selected = i == index;
@@ -246,15 +284,17 @@ internal sealed class MainForm : Form
             _sidebarBattery.Text = "Sem controle";
             _sidebarBattery.ForeColor = Theme.SubText;
             _sidebarStatus.Text = "Aguardando conexão…";
+            _sidebarBatteryIcon.Visible = false;
             return;
         }
 
         var c = controllers[0];
         var state = c.Device.State;
-        _sidebarBattery.Text = state.BatteryPercent < 0 ? c.Device.ProductName : $"{state.BatteryPercent}%  ·  {c.Device.ProductName}";
-        _sidebarBattery.ForeColor = Theme.BatteryColor(state.BatteryPercent);
+        _sidebarBatteryIcon.Visible = true;
+        _sidebarBatteryIcon.SetLevel(state.BatteryPercent, state.BatteryStatus);
+        _sidebarBattery.Text = c.Device.ProductName;
+        _sidebarBattery.ForeColor = Theme.Text;
         _sidebarStatus.Text = (c.Device.Connection == ConnectionType.Usb ? "USB" : "Bluetooth") +
-                              (state.BatteryStatus == BatteryStatus.Charging ? " · carregando" : string.Empty) +
                               (controllers.Count > 1 ? $" · +{controllers.Count - 1}" : string.Empty);
     }
 

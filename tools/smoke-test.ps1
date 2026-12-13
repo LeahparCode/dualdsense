@@ -73,6 +73,17 @@ Start-Sleep -Milliseconds 800
 Start-Sleep -Milliseconds 1200
 Save-Screen "7-configuracoes-maximizada"
 
+# Tema claro (Ctrl+T recria a janela com as cores novas).
+[System.Windows.Forms.SendKeys]::SendWait("^t")
+Start-Sleep -Milliseconds 1500
+foreach ($page in @(@{ Key = "1"; Name = "8-claro-controle" }, @{ Key = "3"; Name = "9-claro-luzes" }, @{ Key = "6"; Name = "10-claro-configuracoes" })) {
+    [void]$shell.AppActivate($process.Id)
+    Start-Sleep -Milliseconds 400
+    [System.Windows.Forms.SendKeys]::SendWait("^$($page.Key)")
+    Start-Sleep -Milliseconds 1200
+    Save-Screen $page.Name
+}
+
 if ($process.HasExited) {
     Show-CrashDetails
     throw "O DualDsense fechou durante o teste (código $($process.ExitCode))."

@@ -18,6 +18,7 @@ internal sealed class TrayContext : ApplicationContext
     private MainForm? _form;
     private Icon? _currentIcon;
     private string _iconKey = string.Empty;
+    private DualDsense.Core.Settings.AppTheme _theme;
 
     public TrayContext(AppController app, bool showWindow)
     {
@@ -52,8 +53,10 @@ internal sealed class TrayContext : ApplicationContext
             }
         };
 
+        _theme = app.Settings.Theme;
         _app.ControllersChanged += UpdateTray;
         _app.SettingsChanged += UpdateTray;
+        _app.SettingsChanged += OnThemeMaybeChanged;
         _app.Notification += (title, text) =>
         {
             _tray.BalloonTipTitle = title;
@@ -74,9 +77,14 @@ internal sealed class TrayContext : ApplicationContext
         {
             _form = new MainForm(_app);
             _form.FormClosing += OnFormClosing;
-            _form.FormClosed += (_, _) =>
+            _form.FormClosed += (sender, _) =>
             {
-                _form = null;
+                // Só esquece a janela se for a atual (na troca de tema a antiga fecha depois da nova abrir).
+                if (ReferenceEquals(_form, sender))
+                {
+                    _form = null;
+                }
+
                 // Devolve ao Windows a memória que a janela usou.
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false, compacting: true);
             };
@@ -89,6 +97,36 @@ internal sealed class TrayContext : ApplicationContext
         }
 
         _form.Activate();
+    }
+
+    /// <summary>Recria a janela com as cores do tema novo, no mesmo lugar e na mesma seção.</summary>
+    private void OnThemeMaybeChanged()
+    {
+        if (_app.Settings.Theme == _theme)
+        {
+            return;
+        }
+
+        _theme = _app.Settings.Theme;
+        Program.ApplyTheme(_theme);
+        if (_form is null || _form.IsDisposed || !_form.Visible)
+        {
+            return;
+        }
+
+        var old = _form;
+        var bounds = old.WindowState == FormWindowState.Normal ? old.Bounds : old.RestoreBounds;
+        var state = old.WindowState;
+        int page = old.CurrentPage;
+        old.FormClosing -= OnFormClosing;
+
+        _form = null;
+        ShowWindow();
+        _form!.StartPosition = FormStartPosition.Manual;
+        _form.Bounds = bounds;
+        _form.WindowState = state;
+        _form.ShowPage(page);
+        old.Close();
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
@@ -185,6 +223,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         _app.ControllersChanged -= UpdateTray;
         _app.SettingsChanged -= UpdateTray;
+        _app.SettingsChanged -= OnThemeMaybeChanged;
         if (_form is not null && !_form.IsDisposed)
         {
             _form.FormClosing -= OnFormClosing;

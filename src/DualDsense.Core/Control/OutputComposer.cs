@@ -37,6 +37,24 @@ public sealed class OutputComposer
     /// <summary>Disparado quando o resultado pode ter mudado.</summary>
     public event Action? Changed;
 
+    /// <summary>Relógio em milissegundos usado pelos efeitos de luz (substituível nos testes).</summary>
+    public Func<long> Clock { get; set; } = () => Environment.TickCount64;
+
+    /// <summary>
+    /// Verdadeiro quando a barra de luz está animada (arco-íris, respiração...): quem envia ao controle
+    /// precisa pedir atualizações periódicas, porque nada "muda" para disparar <see cref="Changed"/>.
+    /// </summary>
+    public bool IsAnimating
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _gameLight is null && LightEffects.IsAnimated(_profile.LightEffect);
+            }
+        }
+    }
+
     public bool GameHasControl
     {
         get
@@ -175,19 +193,8 @@ public sealed class OutputComposer
         lock (_gate)
         {
             var profile = _profile;
-            Rgb light;
-            if (_gameLight is { } gameLight)
-            {
-                light = gameLight;
-            }
-            else if (profile.LightShowsBattery && _batteryPercent >= 0)
-            {
-                light = ColorUtil.BatteryColor(_batteryPercent);
-            }
-            else
-            {
-                light = ColorUtil.ParseHexOrDefault(profile.LightColor, new Rgb(0x2F, 0x6B, 0xFF));
-            }
+            // Jogo tem prioridade; senão, o efeito do perfil (cor fixa, arco-íris, bateria...).
+            Rgb light = _gameLight ?? profile.LightColorAt(Clock(), _batteryPercent);
 
             double rumbleScale = Math.Clamp(profile.RumbleIntensity, 0, 100) / 100.0;
             byte rumbleLeft = Math.Max(_testRumbleLeft, Scale(_gameRumbleLeft, rumbleScale));

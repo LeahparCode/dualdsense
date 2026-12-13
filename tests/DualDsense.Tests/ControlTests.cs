@@ -60,7 +60,7 @@ public class ControlTests
     public void Composer_battery_light()
     {
         var composer = new OutputComposer();
-        composer.SetProfile(new Profile { LightShowsBattery = true });
+        composer.SetProfile(new Profile { LightEffect = LightEffect.Battery });
         composer.SetBattery(5);
         var output = composer.Compose();
         Assert.Equal(255, output.LightRed);

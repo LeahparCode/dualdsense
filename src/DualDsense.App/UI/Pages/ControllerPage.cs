@@ -11,8 +11,10 @@ internal sealed class ControllerPage : Page
 {
     private readonly Label _name;
     private readonly Label _details;
-    private readonly Label _battery;
-    private readonly ControllerView _view;
+    private static ControllerModel _model = ControllerModel.DualSense;
+
+    private readonly BatteryIndicator _battery;
+    private readonly ControllerArt _view;
     private readonly Button _rumbleLeft;
     private readonly Button _rumbleRight;
     private readonly Button _disconnect;
@@ -30,7 +32,7 @@ internal sealed class ControllerPage : Page
         var status = AddCard();
         _name = status.Add(Theme.Label("Nenhum controle conectado", Theme.Heading));
         _details = status.Add(Theme.Label(string.Empty, Theme.Small, Theme.SubText));
-        _battery = status.Add(Theme.Label(string.Empty, Theme.BodyBold));
+        _battery = status.Add(new BatteryIndicator());
         _emulation = status.Add(Theme.Label(string.Empty, Theme.Small, Theme.SubText));
 
         // Ajuda quando nenhum controle aparece: diz a causa provável e oferece a correção.
@@ -77,7 +79,19 @@ internal sealed class ControllerPage : Page
         };
 
         var live = AddCard("Teste ao vivo", "Aperte os botões e mexa os analógicos para conferir se tudo responde.");
-        _view = live.Add(new ControllerView { Width = live.ContentWidth, Height = 250 });
+        var modelLabel = Theme.Label("Visual:", Theme.Small, Theme.SubText);
+        modelLabel.Margin = new Padding(0, 8, 6, 0);
+        var model = Theme.Combo(160);
+        model.AccessibleName = "Modelo do desenho";
+        model.Items.AddRange(["DualSense", "DualShock 4"]);
+        model.SelectedIndex = (int)_model;
+        live.AddRow(modelLabel, model);
+        _view = live.Add(new ControllerArt { Width = live.ContentWidth, Height = 320, Model = _model });
+        model.SelectedIndexChanged += (_, _) =>
+        {
+            _model = (ControllerModel)model.SelectedIndex;
+            _view.Model = _model;
+        };
 
         _rumbleLeft = Theme.Button("Vibrar motor esquerdo");
         _rumbleRight = Theme.Button("Vibrar motor direito");
@@ -129,7 +143,7 @@ internal sealed class ControllerPage : Page
         {
             _name.Text = "Nenhum controle conectado";
             _details.Text = "Ligue o DualSense pelo cabo USB ou pareie pelo Bluetooth do Windows. Ele aparece aqui sozinho.";
-            _battery.Text = string.Empty;
+            _battery.Visible = false;
             _emulation.Text = string.Empty;
 
             var diagnosis = App.DiagnoseControllers();
@@ -151,10 +165,8 @@ internal sealed class ControllerPage : Page
         _details.Text = $"Conectado por {connection}{firmware}{more}";
 
         var state = d.State;
-        _battery.Text = state.BatteryPercent < 0
-            ? "Bateria: lendo…"
-            : $"Bateria: {state.BatteryPercent}%{BatterySuffix(state.BatteryStatus)}";
-        _battery.ForeColor = Theme.BatteryColor(state.BatteryPercent);
+        _battery.Visible = true;
+        _battery.SetLevel(state.BatteryPercent, state.BatteryStatus);
 
         _emulation.Text = c.ActiveEmulation switch
         {
@@ -166,17 +178,18 @@ internal sealed class ControllerPage : Page
         };
     }
 
-    private static string BatterySuffix(BatteryStatus status) => status switch
-    {
-        BatteryStatus.Charging => " · carregando",
-        BatteryStatus.Full => " · carga completa",
-        _ => string.Empty,
-    };
-
     public override void Tick()
     {
         var c = App.PrimaryController;
-        _view.Update(c?.Device.State ?? ControllerState.Neutral, c is not null);
+        if (c is null)
+        {
+            _view.Update(ControllerState.Neutral, false, Theme.Accent, PlayerLedPatterns.Player1);
+            return;
+        }
+
+        // A mesma saída que vai para o controle: a barra de luz do desenho acompanha efeitos e jogos.
+        var output = c.Composer.Compose();
+        _view.Update(c.Device.State, true, Color.FromArgb(output.LightRed, output.LightGreen, output.LightBlue), output.PlayerLeds);
     }
 
     protected override void Dispose(bool disposing)

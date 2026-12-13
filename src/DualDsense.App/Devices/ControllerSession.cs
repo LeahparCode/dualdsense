@@ -74,6 +74,7 @@ public sealed class ControllerSession : IDisposable
         device.Disconnected += _ => session.Disconnected?.Invoke(session);
         session.UpdateEmulation(profile.Emulation);
         device.Start();
+        session.UpdateAnimationTimer();
         return session;
     }
 
@@ -163,11 +164,35 @@ public sealed class ControllerSession : IDisposable
 
     private void OnRumble(byte large, byte small) => Composer.SetGameRumble(large, small);
 
-    private void OnComposerChanged() => Device?.RequestOutputUpdate();
+    // ~30 quadros por segundo para efeitos de luz; parado quando a luz é fixa.
+    private const int AnimationIntervalMs = 33;
+    private System.Threading.Timer? _animationTimer;
+    private bool _animating;
+
+    private void OnComposerChanged()
+    {
+        Device?.RequestOutputUpdate();
+        UpdateAnimationTimer();
+    }
+
+    private void UpdateAnimationTimer()
+    {
+        bool animate = Composer.IsAnimating;
+        if (animate == _animating)
+        {
+            return;
+        }
+
+        _animating = animate;
+        _animationTimer ??= new System.Threading.Timer(_ => Device?.RequestOutputUpdate());
+        _animationTimer.Change(animate ? AnimationIntervalMs : Timeout.Infinite, animate ? AnimationIntervalMs : Timeout.Infinite);
+    }
 
     public void Dispose()
     {
         Composer.Changed -= OnComposerChanged;
+        _animationTimer?.Dispose();
+        _animationTimer = null;
         IVirtualPad? pad;
         lock (_padGate)
         {

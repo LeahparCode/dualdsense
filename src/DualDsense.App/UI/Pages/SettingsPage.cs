@@ -85,9 +85,21 @@ internal sealed class SettingsPage : Page
 
         string version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         var about = AddCard($"Sobre o DualDsense {version}",
-            "Programa independente e gratuito para usar o DualSense no Windows. Não é afiliado à Sony Interactive Entertainment nem ao DSX/DualSenseX. " +
-            "DualSense e PlayStation são marcas da Sony Interactive Entertainment.");
-        about.Add(Theme.Paragraph("Usa HidSharp (Apache 2.0) e Nefarius.ViGEm.Client (MIT). A emulação precisa do driver ViGEmBus e o ocultamento, do HidHide, ambos de Nefarius.", about.ContentWidth));
+            "Projeto independente desenvolvido pela Leahpar Code e gratuito para usar o DualSense/DualShock 4 no Windows, " +
+            "sem nenhuma afiliação ou atribuição à Sony Interactive Entertainment. DualSense e PlayStation são marcas da Sony Interactive Entertainment.");
+        var licenses = new LinkLabel
+        {
+            Text = "Licenças de terceiros",
+            Font = Theme.Small,
+            AutoSize = true,
+            LinkColor = Theme.SubText,
+            ActiveLinkColor = Theme.Text,
+            VisitedLinkColor = Theme.SubText,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 2, 0, 0),
+        };
+        licenses.LinkClicked += (_, _) => ShowLicenses();
+        about.Add(licenses);
 
         _startup.CheckedChanged += (_, _) => Update(s => s with { StartWithWindows = _startup.Checked });
         _minimized.CheckedChanged += (_, _) => Update(s => s with { StartMinimized = _minimized.Checked });
@@ -97,9 +109,18 @@ internal sealed class SettingsPage : Page
         _lowBattery.ValueChanged += (_, _) => Update(s => s with { LowBatteryWarning = (int)_lowBattery.Value });
     }
 
+    private void ShowLicenses()
+    {
+        using var stream = typeof(SettingsPage).Assembly.GetManifestResourceStream("THIRD-PARTY-NOTICES.md");
+        string text = stream is null ? string.Empty : new StreamReader(stream).ReadToEnd();
+        MessageBox.Show(this, text.Replace("# ", string.Empty).Replace("## ", string.Empty), "Licenças de terceiros",
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
     private static Image? LoadLogo()
     {
-        using var stream = typeof(SettingsPage).Assembly.GetManifestResourceStream("LeahparCode.png");
+        // A logo completa tem o nome em branco: no tema claro usamos só o escudo.
+        using var stream = typeof(SettingsPage).Assembly.GetManifestResourceStream(Theme.IsDark ? "LeahparCode.png" : "LeahparHero.png");
         if (stream is null)
         {
             return null;

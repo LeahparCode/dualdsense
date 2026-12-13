@@ -71,9 +71,8 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-#pragma warning disable WFO5001 // Modo escuro nativo do WinForms (barras de rolagem, listas, diálogos).
-        Application.SetColorMode(SystemColorMode.Dark);
-#pragma warning restore WFO5001
+        // O tema precisa valer antes da primeira janela existir.
+        ApplyTheme(SettingsStore.CreateDefault().Load().Theme);
         Application.ThreadException += (_, e) => ReportCrash(e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportCrash(e.ExceptionObject as Exception);
 
@@ -132,6 +131,22 @@ internal static class Program
         showRegistration.Unregister(null);
         quitRegistration.Unregister(null);
         return 0;
+    }
+
+    /// <summary>Aplica o tema às cores do app e aos controles nativos do Windows (barras de rolagem, listas, diálogos).</summary>
+    public static void ApplyTheme(AppTheme theme)
+    {
+        Theme.Apply(theme);
+        try
+        {
+#pragma warning disable WFO5001 // Modo de cor nativo do WinForms ainda marcado como experimental.
+            Application.SetColorMode(theme == AppTheme.Light ? SystemColorMode.Classic : SystemColorMode.Dark);
+#pragma warning restore WFO5001
+        }
+        catch (InvalidOperationException)
+        {
+            // Com janelas já abertas o Windows pode recusar: as cores do app mudam do mesmo jeito.
+        }
     }
 
     /// <summary>Abre uma cópia nova deste executável, que fecha a atual e assume o lugar dela.</summary>

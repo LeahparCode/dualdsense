@@ -30,6 +30,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\LeahparCode.png" LogicalName="LeahparCode.png" />
+    <EmbeddedResource Include="Assets\LeahparHero.png" LogicalName="LeahparHero.png" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
   </ItemGroup>
 
   <ItemGroup>
