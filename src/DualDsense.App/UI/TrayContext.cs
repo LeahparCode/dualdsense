@@ -57,6 +57,13 @@ internal sealed class TrayContext : ApplicationContext
         _app.ControllersChanged += UpdateTray;
         _app.SettingsChanged += UpdateTray;
         _app.SettingsChanged += OnThemeMaybeChanged;
+        _app.ControllerConnected += session =>
+        {
+            if (_app.Settings.ShowConnectToast)
+            {
+                ConnectToast.Present("Controle conectado", session.Device.ProductName);
+            }
+        };
         _app.Notification += (title, text) =>
         {
             _tray.BalloonTipTitle = title;

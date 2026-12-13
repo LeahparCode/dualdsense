@@ -104,6 +104,9 @@ public sealed record AppSettings
     /// <summary>O botão de microfone do controle liga e desliga o microfone do Windows.</summary>
     public bool MuteButtonControlsWindowsMic { get; set; }
 
+    /// <summary>Mostra o aviso "Controle conectado" (estilo conquista) no centro inferior da tela.</summary>
+    public bool ShowConnectToast { get; set; } = true;
+
     /// <summary>Avisa quando a bateria chega a este nível (%). 0 = não avisar.</summary>
     public int LowBatteryWarning { get; set; } = 15;
 

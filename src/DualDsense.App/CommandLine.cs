@@ -2,7 +2,7 @@ using DualDsense.Core.Settings;
 
 namespace DualDsense.App;
 
-internal sealed record CommandLineOptions(string? GameName, string? FileLocation, bool Minimized, bool Restart = false);
+internal sealed record CommandLineOptions(string? GameName, string? FileLocation, bool Minimized, bool Restart = false, bool DemoToast = false);
 
 /// <summary>Lê os argumentos de linha de comando e passa argumentos de uma segunda instância para a primeira.</summary>
 internal static class CommandLine
@@ -15,6 +15,7 @@ internal static class CommandLine
         string? file = null;
         bool minimized = false;
         bool restart = false;
+        bool demoToast = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -37,9 +38,13 @@ internal static class CommandLine
             {
                 restart = true;
             }
+            else if (arg.Equals("--exemplo-aviso", StringComparison.OrdinalIgnoreCase))
+            {
+                demoToast = true;
+            }
         }
 
-        return new CommandLineOptions(game, string.IsNullOrWhiteSpace(file) ? null : file, minimized, restart);
+        return new CommandLineOptions(game, string.IsNullOrWhiteSpace(file) ? null : file, minimized, restart, demoToast);
     }
 
     public static void WritePending(CommandLineOptions options)

@@ -13,6 +13,7 @@ internal sealed class SettingsPage : Page
     private readonly NumericUpDown _idle;
     private readonly NumericUpDown _lowBattery;
     private readonly CheckBox _micButton;
+    private readonly CheckBox _connectToast;
     private readonly Image? _logo;
 
     public SettingsPage(AppController app)
@@ -22,6 +23,10 @@ internal sealed class SettingsPage : Page
         _startup = general.Add(Theme.CheckBox("Iniciar com o Windows"));
         _minimized = general.Add(Theme.CheckBox("Abrir minimizado na bandeja"));
         _closeToTray = general.Add(Theme.CheckBox("Fechar a janela mantém o DualDsense na bandeja"));
+        _connectToast = general.Add(Theme.CheckBox("Mostrar aviso \"Controle conectado\" ao conectar um controle"));
+        var toastExample = Theme.Button("Ver exemplo do aviso");
+        toastExample.Click += (_, _) => ConnectToast.Present("Controle conectado", App.PrimaryController?.Device.ProductName ?? "DualSense");
+        general.Add(toastExample);
         general.Add(Theme.Paragraph("Na bandeja o DualDsense fecha a janela por completo e libera a memória dela; só os controles continuam rodando.", general.ContentWidth));
 
         var battery = AddCard("Bateria e Bluetooth");
@@ -105,6 +110,7 @@ internal sealed class SettingsPage : Page
         _minimized.CheckedChanged += (_, _) => Update(s => s with { StartMinimized = _minimized.Checked });
         _closeToTray.CheckedChanged += (_, _) => Update(s => s with { CloseToTray = _closeToTray.Checked });
         _micButton.CheckedChanged += (_, _) => Update(s => s with { MuteButtonControlsWindowsMic = _micButton.Checked });
+        _connectToast.CheckedChanged += (_, _) => Update(s => s with { ShowConnectToast = _connectToast.Checked });
         _idle.ValueChanged += (_, _) => Update(s => s with { IdleDisconnectMinutes = (int)_idle.Value });
         _lowBattery.ValueChanged += (_, _) => Update(s => s with { LowBatteryWarning = (int)_lowBattery.Value });
     }
@@ -156,6 +162,7 @@ internal sealed class SettingsPage : Page
         _minimized.Checked = s.StartMinimized;
         _closeToTray.Checked = s.CloseToTray;
         _micButton.Checked = s.MuteButtonControlsWindowsMic;
+        _connectToast.Checked = s.ShowConnectToast;
         _idle.Value = Math.Clamp(s.IdleDisconnectMinutes, 0, 240);
         _lowBattery.Value = Math.Clamp(s.LowBatteryWarning, 0, 50);
     }

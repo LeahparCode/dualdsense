@@ -36,12 +36,16 @@ public sealed class AppController : IDisposable
         _housekeepingTimer = new System.Threading.Timer(_ => Housekeeping(), null, Timeout.Infinite, Timeout.Infinite);
 
         _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
+        _hub.SessionAdded += session => Post(() => ControllerConnected?.Invoke(session));
         _hub.BatteryChanged += OnBatteryChanged;
         _hub.MuteButtonPressed += OnMuteButtonPressed;
         _udp.PacketReceived += () => Post(() => GameActivity?.Invoke());
     }
 
     public event Action? ControllersChanged;
+
+    /// <summary>Um controle novo foi conectado (na thread da interface).</summary>
+    public event Action<ControllerSession>? ControllerConnected;
     public event Action? SettingsChanged;
     public event Action? GameActivity;
     public event Action<string, string>? Notification;

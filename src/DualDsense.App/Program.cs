@@ -21,6 +21,7 @@ internal static class Program
     ///   --FileLocation "arquivo"  arquivo de gatilhos que o jogo escreve
     ///   --minimized               abre só na bandeja
     ///   --restart                 fecha a cópia que estiver aberta e assume o lugar dela
+    ///   --exemplo-aviso           mostra o aviso "Controle conectado" ao abrir (para ver como fica)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -106,6 +107,10 @@ internal static class Program
         bool showWindow = options.Restart ||
                           (!options.Minimized && !app.Settings.StartMinimized && options.FileLocation is null);
         using var context = new TrayContext(app, showWindow);
+        if (options.DemoToast)
+        {
+            ConnectToast.Present("Controle conectado", "DualSense");
+        }
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         var showRegistration = ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) =>

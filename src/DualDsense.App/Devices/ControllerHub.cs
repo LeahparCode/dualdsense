@@ -40,6 +40,9 @@ public sealed class ControllerHub : IDisposable
     /// <summary>A lista de controles mudou.</summary>
     public event Action? SessionsChanged;
 
+    /// <summary>Um controle acabou de ser conectado e aberto.</summary>
+    public event Action<ControllerSession>? SessionAdded;
+
     public event Action<ControllerSession>? BatteryChanged;
 
     public event Action<ControllerSession>? MuteButtonPressed;
@@ -258,6 +261,8 @@ public sealed class ControllerHub : IDisposable
                 _sessions.Add(session);
                 changed = true;
             }
+
+            SessionAdded?.Invoke(session);
         }
 
         // Também avisa quando só o diagnóstico mudou, para a tela de "nenhum controle" se atualizar.

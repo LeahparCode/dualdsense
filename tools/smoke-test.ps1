@@ -32,9 +32,28 @@ function Show-CrashDetails {
         ForEach-Object { $_.Message }
 }
 
+function Save-Bottom([string]$name) {
+    # Só o centro inferior da tela, onde aparece o aviso "Controle conectado".
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $w = 760; $h = 220
+    $x = [int](($bounds.Width - $w) / 2); $y = $bounds.Height - $h
+    $bitmap = New-Object System.Drawing.Bitmap $w, $h
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($x, $y, 0, 0, (New-Object System.Drawing.Size $w, $h))
+    $bitmap.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $graphics.Dispose()
+    $bitmap.Dispose()
+}
+
 $script:startedAt = Get-Date
-$process = Start-Process -FilePath (Resolve-Path $Exe) -PassThru
-Start-Sleep -Seconds 8
+$process = Start-Process -FilePath (Resolve-Path $Exe) -ArgumentList "--exemplo-aviso" -PassThru
+# Sequência do aviso de conexão (aparece logo que o app abre).
+$stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+foreach ($ms in @(900, 1300, 1700, 2300, 3200)) {
+    while ($stopwatch.ElapsedMilliseconds -lt $ms) { Start-Sleep -Milliseconds 20 }
+    Save-Bottom ("0-aviso-{0:D4}ms" -f $ms)
+}
+Start-Sleep -Seconds 5
 if ($process.HasExited) {
     Show-CrashDetails
     throw "O DualDsense fechou sozinho (código $($process.ExitCode))."
