@@ -3,10 +3,12 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>1.0.3</Version>
-    <Authors>LeahparCode</Authors>
+    <Version>1.0.4</Version>
+    <Authors>Leahpar Code</Authors>
+    <Company>Leahpar Code</Company>
     <Product>DualDsense</Product>
-    <Copyright>Copyright © 2026 LeahparCode</Copyright>
+    <Description>DualDsense, por Leahpar Code: o DualSense no PC, sem peso.</Description>
+    <Copyright>Copyright © 2026 Leahpar Code</Copyright>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType>embedded</DebugType>

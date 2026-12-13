@@ -5,7 +5,7 @@
 <h1 align="center">DualDsense</h1>
 
 <p align="center">
-  O controle DualSense no PC, sem peso.<br>
+  O controle DualSense no PC, sem peso. Desenvolvido por <b>Leahpar Code</b>.<br>
   Gatilhos adaptativos, luzes, emulação de Xbox 360 e DualShock 4, e compatibilidade com mods feitos para o DSX.
 </p>
 
@@ -113,6 +113,10 @@ tools/                   ícone e teste de fumaça
 
 ## Aviso
 
-O DualDsense é um projeto independente. Não é afiliado, patrocinado nem endossado pela Sony Interactive Entertainment, nem pelo DSX/DualSenseX ou seus autores, e não contém código deles: o DualSenseX tem código fechado, e este programa foi escrito do zero a partir do protocolo público do DualSense e da interface documentada para jogos. DualSense, DualShock e PlayStation são marcas da Sony Interactive Entertainment.
+O DualDsense é um projeto independente da Leahpar Code. Não é afiliado, patrocinado nem endossado pela Sony Interactive Entertainment, nem pelo DSX/DualSenseX ou seus autores, e não contém código deles: o DualSenseX tem código fechado, e este programa foi escrito do zero a partir do protocolo público do DualSense e da interface documentada para jogos. DualSense, DualShock e PlayStation são marcas da Sony Interactive Entertainment.
 
 Bibliotecas de terceiros: veja [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+---
+
+<p align="center">© 2026 Leahpar Code</p>

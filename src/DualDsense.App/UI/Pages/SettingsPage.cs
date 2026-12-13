@@ -45,7 +45,7 @@ internal sealed class SettingsPage : Page
 
         string version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         var about = AddCard($"Sobre o DualDsense {version}",
-            "Programa independente e gratuito para usar o DualSense no Windows. Não é afiliado à Sony Interactive Entertainment nem ao DSX/DualSenseX. " +
+            "Desenvolvido por Leahpar Code. Programa independente e gratuito para usar o DualSense no Windows. Não é afiliado à Sony Interactive Entertainment nem ao DSX/DualSenseX. " +
             "DualSense e PlayStation são marcas da Sony Interactive Entertainment.");
         about.Add(Theme.Paragraph("Usa HidSharp (Apache 2.0) e Nefarius.ViGEm.Client (MIT). A emulação precisa do driver ViGEmBus e o ocultamento, do HidHide, ambos de Nefarius.", about.ContentWidth));
 
