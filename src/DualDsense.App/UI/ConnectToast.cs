@@ -20,7 +20,7 @@ internal sealed partial class ConnectToast : Form
     private const int PopOut = 220;
     private const int Total = PopIn + Expand + Hold + Collapse + PopOut;
 
-    private static readonly Queue<(string Title, string Subtitle)> Pending = new();
+    private static readonly Queue<(string Title, string Subtitle, bool Connected)> Pending = new();
     private static ConnectToast? _current;
 
     private readonly string _title;
@@ -33,8 +33,16 @@ internal sealed partial class ConnectToast : Form
     private readonly Font _titleFont;
     private readonly Font _subtitleFont;
 
-    private ConnectToast(string title, string subtitle)
+    // Conectado: anel e silhueta na cor do app. Desconectado: em cinza, com o anel girando ao contrário.
+    private readonly bool _connectedStyle;
+    private readonly Color _accent;
+    private readonly Color _accentLight;
+
+    private ConnectToast(string title, string subtitle, bool connected)
     {
+        _connectedStyle = connected;
+        _accent = connected ? Theme.Accent : Color.FromArgb(112, 120, 138);
+        _accentLight = connected ? Theme.AccentHover : Color.FromArgb(168, 175, 190);
         _title = title;
         _subtitle = subtitle;
         FormBorderStyle = FormBorderStyle.None;
@@ -62,22 +70,22 @@ internal sealed partial class ConnectToast : Form
     }
 
     /// <summary>Mostra o aviso (ou põe na fila, se já houver um na tela). Chame na thread da interface.</summary>
-    public static void Present(string title, string subtitle)
+    public static void Present(string title, string subtitle, bool connected = true)
     {
         if (_current is not null)
         {
-            Pending.Enqueue((title, subtitle));
+            Pending.Enqueue((title, subtitle, connected));
             return;
         }
 
-        _current = new ConnectToast(title, subtitle);
+        _current = new ConnectToast(title, subtitle, connected);
         _current.FormClosed += (_, _) =>
         {
             _current = null;
             if (Pending.Count > 0)
             {
-                var (nextTitle, nextSubtitle) = Pending.Dequeue();
-                Present(nextTitle, nextSubtitle);
+                var (nextTitle, nextSubtitle, nextConnected) = Pending.Dequeue();
+                Present(nextTitle, nextSubtitle, nextConnected);
             }
         };
         _current.Show();
@@ -301,9 +309,9 @@ internal sealed partial class ConnectToast : Form
         // Anel em gomos na cor de destaque, girando na entrada (como o anel verde do Xbox).
         float ringWidth = r * 0.16f;
         var ring = RectangleF.Inflate(outer, -ringWidth * 1.2f, -ringWidth * 1.2f);
-        float spin = 360 * EaseOutCubic(Math.Min(1, t / (float)(PopIn + Expand)));
-        using (var glowPen = new Pen(Color.FromArgb((int)(90 * alpha), Theme.Accent), ringWidth * 2.2f))
-        using (var ringPen = new Pen(Color.FromArgb(a, Theme.AccentHover), ringWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        float spin = (_connectedStyle ? 360 : -360) * EaseOutCubic(Math.Min(1, t / (float)(PopIn + Expand)));
+        using (var glowPen = new Pen(Color.FromArgb((int)(90 * alpha), _accent), ringWidth * 2.2f))
+        using (var ringPen = new Pen(Color.FromArgb(a, _accentLight), ringWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round })
         {
             for (int i = 0; i < 4; i++)
             {
@@ -316,12 +324,12 @@ internal sealed partial class ConnectToast : Form
         // Controle genérico em silhueta, na cor de destaque, com brilho.
         float size = r * 1.05f;
         using var pad = ControllerSilhouette(cx, cy + r * 0.04f, size);
-        using (var glow = new Pen(Color.FromArgb((int)(110 * alpha), Theme.Accent), 3.5f * _scale) { LineJoin = LineJoin.Round })
+        using (var glow = new Pen(Color.FromArgb((int)(110 * alpha), _accent), 3.5f * _scale) { LineJoin = LineJoin.Round })
         {
             g.DrawPath(glow, pad);
         }
 
-        using (var fill = new LinearGradientBrush(pad.GetBounds(), Color.FromArgb(a, Theme.AccentHover), Color.FromArgb(a, Theme.Accent), LinearGradientMode.Vertical))
+        using (var fill = new LinearGradientBrush(pad.GetBounds(), Color.FromArgb(a, _accentLight), Color.FromArgb(a, _accent), LinearGradientMode.Vertical))
         {
             g.FillPath(fill, pad);
         }

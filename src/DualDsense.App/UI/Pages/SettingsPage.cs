@@ -23,9 +23,14 @@ internal sealed class SettingsPage : Page
         _startup = general.Add(Theme.CheckBox("Iniciar com o Windows"));
         _minimized = general.Add(Theme.CheckBox("Abrir minimizado na bandeja"));
         _closeToTray = general.Add(Theme.CheckBox("Fechar a janela mantém o DualDsense na bandeja"));
-        _connectToast = general.Add(Theme.CheckBox("Mostrar aviso \"Controle conectado\" ao conectar um controle"));
-        var toastExample = Theme.Button("Ver exemplo do aviso");
-        toastExample.Click += (_, _) => ConnectToast.Present("Controle conectado", App.PrimaryController?.Device.ProductName ?? "DualSense");
+        _connectToast = general.Add(Theme.CheckBox("Mostrar avisos ao conectar e ao desconectar um controle"));
+        var toastExample = Theme.Button("Ver exemplo dos avisos");
+        toastExample.Click += (_, _) =>
+        {
+            string name = App.PrimaryController?.Device.ProductName ?? "DualSense";
+            ConnectToast.Present("Controle conectado", name);
+            ConnectToast.Present("Controle desconectado", name, connected: false);
+        };
         general.Add(toastExample);
         general.Add(Theme.Paragraph("Na bandeja o DualDsense fecha a janela por completo e libera a memória dela; só os controles continuam rodando.", general.ContentWidth));
 

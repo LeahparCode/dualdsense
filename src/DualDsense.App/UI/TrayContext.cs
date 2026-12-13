@@ -64,6 +64,13 @@ internal sealed class TrayContext : ApplicationContext
                 ConnectToast.Present("Controle conectado", session.Device.ProductName);
             }
         };
+        _app.ControllerDisconnected += productName =>
+        {
+            if (_app.Settings.ShowConnectToast)
+            {
+                ConnectToast.Present("Controle desconectado", productName, connected: false);
+            }
+        };
         _app.Notification += (title, text) =>
         {
             _tray.BalloonTipTitle = title;

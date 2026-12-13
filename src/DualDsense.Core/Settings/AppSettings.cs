@@ -88,12 +88,12 @@ public sealed record AppSettings
     public bool StartMinimized { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
 
-    /// <summary>Recebe comandos de jogos e mods por UDP (formato DSX).</summary>
+    /// <summary>Recebe comandos de jogos e mods por UDP.</summary>
     public bool UdpEnabled { get; set; } = true;
     public int UdpPort { get; set; } = GameBridge.UdpProtocol.DefaultPort;
 
-    /// <summary>Grava a porta em C:\Temp\DualSenseX\ para mods feitos para o DualSenseX/DSX nos acharem.</summary>
-    public bool DsxCompatibilityFiles { get; set; } = true;
+    /// <summary>Grava a porta no arquivo em C:\Temp onde os mods de gatilhos a procuram.</summary>
+    public bool ModPortFile { get; set; } = true;
 
     /// <summary>Esconde o controle real dos jogos com o HidHide (se instalado), deixando só o virtual.</summary>
     public bool HideRealController { get; set; }

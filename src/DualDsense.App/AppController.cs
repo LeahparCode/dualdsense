@@ -37,6 +37,7 @@ public sealed class AppController : IDisposable
 
         _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
         _hub.SessionAdded += session => Post(() => ControllerConnected?.Invoke(session));
+        _hub.SessionRemoved += session => Post(() => ControllerDisconnected?.Invoke(session.Device.ProductName));
         _hub.BatteryChanged += OnBatteryChanged;
         _hub.MuteButtonPressed += OnMuteButtonPressed;
         _udp.PacketReceived += () => Post(() => GameActivity?.Invoke());
@@ -46,6 +47,9 @@ public sealed class AppController : IDisposable
 
     /// <summary>Um controle novo foi conectado (na thread da interface).</summary>
     public event Action<ControllerSession>? ControllerConnected;
+
+    /// <summary>Um controle foi desconectado; recebe o nome do modelo (na thread da interface).</summary>
+    public event Action<string>? ControllerDisconnected;
     public event Action? SettingsChanged;
     public event Action? GameActivity;
     public event Action<string, string>? Notification;
@@ -83,7 +87,7 @@ public sealed class AppController : IDisposable
         }
 
         if (before.UdpEnabled != _settings.UdpEnabled || before.UdpPort != _settings.UdpPort ||
-            before.DsxCompatibilityFiles != _settings.DsxCompatibilityFiles)
+            before.ModPortFile != _settings.ModPortFile)
         {
             ApplyUdp();
         }
@@ -188,7 +192,7 @@ public sealed class AppController : IDisposable
     /// <summary>
     /// Libera o controle no HidHide (pede UAC) e procura de novo. Se o usuário não pediu ao DualDsense
     /// para esconder o controle dos jogos, também tira o controle da lista de escondidos, que é o que
-    /// costuma ter sobrado do DSX/DualSenseX.
+    /// costuma ter sobrado de outros programas de controle.
     /// </summary>
     public bool AllowInHidHide()
     {
@@ -228,7 +232,7 @@ public sealed class AppController : IDisposable
         return ok;
     }
 
-    /// <summary>Modo "arquivo de texto" (DualSenseX 1.x): ativado pelos argumentos --FileLocation e --GameName.</summary>
+    /// <summary>Modo "arquivo de texto" de jogos antigos: ativado pelos argumentos --FileLocation e --GameName.</summary>
     public void StartTextFileMode(string filePath, string? gameName)
     {
         _textFile?.Dispose();
@@ -263,9 +267,9 @@ public sealed class AppController : IDisposable
         {
             _udp.Stop();
         }
-        else if (_udp.Start(_settings.UdpPort) && _settings.DsxCompatibilityFiles)
+        else if (_udp.Start(_settings.UdpPort) && _settings.ModPortFile)
         {
-            DsxCompatibility.WritePort(_settings.UdpPort);
+            ModPortFile.WritePort(_settings.UdpPort);
         }
 
         Post(() => GameActivity?.Invoke());

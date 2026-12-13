@@ -49,11 +49,11 @@ $script:startedAt = Get-Date
 $process = Start-Process -FilePath (Resolve-Path $Exe) -ArgumentList "--exemplo-aviso" -PassThru
 # Sequência do aviso de conexão (aparece logo que o app abre).
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
-foreach ($ms in @(900, 1300, 1700, 2300, 3200)) {
+foreach ($ms in @(900, 1300, 1700, 2300, 3200, 6200, 7000)) {
     while ($stopwatch.ElapsedMilliseconds -lt $ms) { Start-Sleep -Milliseconds 20 }
     Save-Bottom ("0-aviso-{0:D4}ms" -f $ms)
 }
-Start-Sleep -Seconds 5
+Start-Sleep -Seconds 3
 if ($process.HasExited) {
     Show-CrashDetails
     throw "O DualDsense fechou sozinho (código $($process.ExitCode))."

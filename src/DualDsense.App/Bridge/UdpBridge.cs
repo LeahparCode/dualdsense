@@ -6,7 +6,7 @@ using DualDsense.Core.GameBridge;
 namespace DualDsense.App.Bridge;
 
 /// <summary>
-/// Servidor UDP local (127.0.0.1) compatível com os mods feitos para o DualSenseX/DSX v2.
+/// Servidor UDP local (127.0.0.1) compatível com o protocolo dos mods de gatilhos adaptativos para PC.
 /// Só escuta no localhost: nada de fora do PC consegue mandar comandos.
 /// </summary>
 public sealed class UdpBridge : IDisposable
@@ -46,7 +46,7 @@ public sealed class UdpBridge : IDisposable
         {
             _client = null;
             Error = ex.SocketErrorCode == SocketError.AddressAlreadyInUse
-                ? $"A porta {port} já está em uso (o DSX ou outro programa está aberto?)."
+                ? $"A porta {port} já está em uso. Outro programa de controle pode estar aberto."
                 : ex.Message;
             return false;
         }

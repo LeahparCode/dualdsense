@@ -92,7 +92,7 @@ public sealed class SettingsTests : IDisposable
         Assert.False(loaded.StartMinimized);
         Assert.Equal(defaults.UdpEnabled, loaded.UdpEnabled);
         Assert.Equal(defaults.CloseToTray, loaded.CloseToTray);
-        Assert.Equal(defaults.DsxCompatibilityFiles, loaded.DsxCompatibilityFiles);
+        Assert.Equal(defaults.ModPortFile, loaded.ModPortFile);
         Assert.Equal(defaults.IdleDisconnectMinutes, loaded.IdleDisconnectMinutes);
         Assert.Equal(defaults.LowBatteryWarning, loaded.LowBatteryWarning);
         Assert.Equal(defaults.UdpPort, loaded.UdpPort);

@@ -7,13 +7,13 @@ using DualDsense.Core.Triggers;
 namespace DualDsense.Core.GameBridge;
 
 /// <summary>
-/// Lê pacotes JSON no formato UDP do DualSenseX/DSX v2:
+/// Lê pacotes JSON no protocolo UDP dos mods de gatilhos adaptativos para PC:
 /// <c>{"instructions":[{"type":1,"parameters":[0,1,13,0,8]}]}</c>.
 /// Enums podem vir como número ou como nome; instruções inválidas são ignoradas sem derrubar o pacote.
 /// </summary>
 public static class UdpProtocol
 {
-    /// <summary>Porta padrão usada pelo DSX, mantida para compatibilidade.</summary>
+    /// <summary>Porta padrão do protocolo, a que os mods usam.</summary>
     public const int DefaultPort = 6969;
 
     private enum InstructionType
@@ -91,7 +91,7 @@ public static class UdpProtocol
                 new LightbarCommand(index, ToByte(ReadInt(p[1]) ?? 0), ToByte(ReadInt(p[2]) ?? 0), ToByte(ReadInt(p[3]) ?? 0)),
             InstructionType.PlayerLED when p.Length >= 6 => new PlayerLedCommand(index, ReadLedBools(p)),
             InstructionType.PlayerLEDNewRevision when p.Length >= 2 => new PlayerLedCommand(index, NewRevisionLeds(ReadInt(p[1]) ?? 5)),
-            InstructionType.MicLED when p.Length >= 2 => new MicLedCommand(index, MicFromDsx(ReadInt(p[1]) ?? 2)),
+            InstructionType.MicLED when p.Length >= 2 => new MicLedCommand(index, MicFromProtocol(ReadInt(p[1]) ?? 2)),
             InstructionType.ResetToUserSettings => new ResetCommand(index),
             _ => null,
         };
@@ -122,7 +122,7 @@ public static class UdpProtocol
         return new TriggerCommand(index, side, config with { Parameters = values.ToArray() });
     }
 
-    /// <summary>Resposta enviada de volta ao jogo, no mesmo formato do DSX.</summary>
+    /// <summary>Resposta enviada de volta ao jogo; o texto de "Status" é o que os mods esperam receber.</summary>
     public static byte[] BuildResponse(bool controllerConnected, int batteryLevel, DateTime now)
     {
         using var stream = new MemoryStream();
@@ -149,8 +149,8 @@ public static class UdpProtocol
         _ => PlayerLedPatterns.Off,
     };
 
-    // No DSX: On = 0, Pulse = 1, Off = 2.
-    internal static MicLedMode MicFromDsx(int value) => value switch
+    // No protocolo: On = 0, Pulse = 1, Off = 2.
+    internal static MicLedMode MicFromProtocol(int value) => value switch
     {
         0 => MicLedMode.On,
         1 => MicLedMode.Pulse,
@@ -175,7 +175,7 @@ public static class UdpProtocol
 
     private static TriggerSide? ReadSide(JsonElement e)
     {
-        // No DSX: Invalid = 0, Left = 1, Right = 2.
+        // No protocolo: Invalid = 0, Left = 1, Right = 2.
         if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int n))
         {
             return n switch { 1 => TriggerSide.Left, 2 => TriggerSide.Right, _ => null };

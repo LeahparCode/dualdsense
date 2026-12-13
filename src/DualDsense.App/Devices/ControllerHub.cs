@@ -43,6 +43,9 @@ public sealed class ControllerHub : IDisposable
     /// <summary>Um controle acabou de ser conectado e aberto.</summary>
     public event Action<ControllerSession>? SessionAdded;
 
+    /// <summary>Um controle foi desconectado (cabo removido, Bluetooth desligado). Não dispara ao fechar o app.</summary>
+    public event Action<ControllerSession>? SessionRemoved;
+
     public event Action<ControllerSession>? BatteryChanged;
 
     public event Action<ControllerSession>? MuteButtonPressed;
@@ -306,6 +309,7 @@ public sealed class ControllerHub : IDisposable
         session.Dispose();
         if (removed)
         {
+            SessionRemoved?.Invoke(session);
             SessionsChanged?.Invoke();
         }
     }

@@ -4,7 +4,7 @@ using DualDsense.Core.GameBridge;
 namespace DualDsense.App.Bridge;
 
 /// <summary>
-/// Modo "arquivo de texto" do DualSenseX 1.x: o jogo reescreve um .txt (às vezes a cada frame)
+/// Modo "arquivo de texto" de jogos antigos: o jogo reescreve um .txt (às vezes a cada frame)
 /// e nós lemos quando ele muda. Usamos verificação leve da data de modificação (20x por segundo)
 /// em vez de FileSystemWatcher, que perde eventos com arquivos reescritos tão rápido.
 /// </summary>

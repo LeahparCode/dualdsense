@@ -16,12 +16,12 @@ internal static class Program
     private static string InstanceFile => Path.Combine(SettingsStore.DefaultDirectory, "instancia.txt");
 
     /// <summary>
-    /// Argumentos aceitos (os dois primeiros iguais aos do DualSenseX, para os .bat de jogos funcionarem):
+    /// Argumentos aceitos (os dois primeiros são os que os .bat de jogos antigos usam):
     ///   --GameName NOME           nome do jogo (modo arquivo de texto)
     ///   --FileLocation "arquivo"  arquivo de gatilhos que o jogo escreve
     ///   --minimized               abre só na bandeja
     ///   --restart                 fecha a cópia que estiver aberta e assume o lugar dela
-    ///   --exemplo-aviso           mostra o aviso "Controle conectado" ao abrir (para ver como fica)
+    ///   --exemplo-aviso           mostra os avisos de conectado e desconectado ao abrir (para ver como ficam)
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -110,6 +110,7 @@ internal static class Program
         if (options.DemoToast)
         {
             ConnectToast.Present("Controle conectado", "DualSense");
+            ConnectToast.Present("Controle desconectado", "DualShock 4", connected: false);
         }
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);

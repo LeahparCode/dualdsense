@@ -23,7 +23,7 @@ public sealed record ControllerDiagnosis(
 /// </summary>
 public static class ControllerDiagnostics
 {
-    // Programas que costumam segurar o DualSense com exclusividade ou escondê-lo.
+    // Nomes de processo de programas que costumam segurar o controle com exclusividade ou escondê-lo.
     private static readonly string[] KnownControllerApps = ["DSX", "DualSenseX", "DualSenseY", "DS4Windows", "InputMapper"];
 
     private const string RepairSteps =
@@ -56,7 +56,7 @@ public static class ControllerDiagnostics
 
             MissingControllerCause.OtherAppRunning => (
                 "Outro programa pode estar usando o controle",
-                $"Feche {string.Join(", ", conflicting)} (inclusive pelo ícone perto do relógio) e clique em \"Procurar de novo\"."),
+                "Há outro programa de controle aberto. Feche-o (inclusive pelo ícone perto do relógio) e clique em \"Procurar de novo\"."),
 
             MissingControllerCause.HiddenOrBlocked => (
                 "O controle está conectado, mas o DualDsense não consegue abri-lo",

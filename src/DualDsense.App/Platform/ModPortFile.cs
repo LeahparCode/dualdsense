@@ -1,10 +1,11 @@
 namespace DualDsense.App.Platform;
 
 /// <summary>
-/// Mods feitos para o DualSenseX/DSX procuram a porta UDP em C:\Temp\DualSenseX\DualSenseX_PortNumber.txt.
+/// Muitos mods de gatilhos adaptativos procuram a porta UDP num arquivo de texto em C:\Temp. O nome da
+/// pasta e do arquivo é o que esses mods esperam e não pode mudar.
 /// Gravamos esse arquivo (opcional) para que eles encontrem o DualDsense sem nenhuma mudança.
 /// </summary>
-public static class DsxCompatibility
+public static class ModPortFile
 {
     public static string Directory => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", "Temp", "DualSenseX");
 

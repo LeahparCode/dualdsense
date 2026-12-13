@@ -44,7 +44,7 @@ public static class HidHide
 
     /// <summary>
     /// Só coloca o DualDsense na lista de programas que enxergam controles escondidos (pede UAC).
-    /// Resolve o caso de quem já usava o HidHide com o DSX/DualSenseX.
+    /// Resolve o caso de quem já usava o HidHide com outro programa de controle.
     /// </summary>
     public static bool AllowThisApp() => Unblock([], unhideDevices: false);
 

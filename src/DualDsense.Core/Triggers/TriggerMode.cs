@@ -1,7 +1,7 @@
 namespace DualDsense.Core.Triggers;
 
 /// <summary>
-/// Modos de gatilho. Os nomes e números são os mesmos da interface de jogos do DualSenseX/DSX v2
+/// Modos de gatilho. Os nomes e números seguem o protocolo dos mods de gatilhos adaptativos para PC
 /// (UDP e arquivo de texto), para que mods feitos para ele funcionem sem mudanças.
 /// </summary>
 public enum TriggerMode

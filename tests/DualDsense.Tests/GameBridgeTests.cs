@@ -9,7 +9,7 @@ namespace DualDsense.Tests;
 public class GameBridgeTests
 {
     [Fact]
-    public void Parses_packet_in_the_newtonsoft_format_sent_by_dsx_mods()
+    public void Parses_packet_in_the_newtonsoft_format_sent_by_mods()
     {
         // Instruction[7] do exemplo oficial: posições não usadas chegam com type 0 e parameters null.
         const string json = """
@@ -78,7 +78,7 @@ public class GameBridgeTests
     }
 
     [Fact]
-    public void Response_matches_dsx_shape()
+    public void Response_matches_the_shape_mods_expect()
     {
         var bytes = UdpProtocol.BuildResponse(true, 85, new DateTime(2026, 1, 2, 3, 4, 5));
         using var doc = JsonDocument.Parse(bytes);

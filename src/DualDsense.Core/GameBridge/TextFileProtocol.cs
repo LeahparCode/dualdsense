@@ -5,7 +5,7 @@ using DualDsense.Core.Triggers;
 namespace DualDsense.Core.GameBridge;
 
 /// <summary>
-/// Lê o "arquivo de texto de gatilhos" do DualSenseX 1.x, que jogos antigos escrevem a cada frame:
+/// Lê o "arquivo de texto de gatilhos" que jogos antigos escrevem a cada frame:
 /// <code>
 /// LeftTrigger=GameCube
 /// RightTrigger=CustomTriggerValue
