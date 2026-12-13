@@ -42,7 +42,7 @@ public static class ControllerDiagnostics
         {
             MissingControllerCause.NotConnected => (
                 "O Windows não está vendo nenhum DualSense ou DualShock 4",
-                "Pelo cabo: use um cabo USB-C de dados (alguns só carregam). Pelo Bluetooth: o controle ainda não foi pareado com este PC. " + RepairSteps),
+                "Pelo cabo: use um cabo USB de dados (alguns só carregam; o DualSense usa USB-C e o DualShock 4, micro-USB). Pelo Bluetooth: o controle ainda não foi pareado com este PC. " + RepairSteps),
 
             MissingControllerCause.PairedNotConnected => (
                 "O controle está pareado, mas não está conectado ao PC",
