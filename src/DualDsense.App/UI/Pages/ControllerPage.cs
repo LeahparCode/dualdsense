@@ -86,7 +86,7 @@ internal sealed class ControllerPage : Page
         model.Items.AddRange(["DualSense", "DualShock 4"]);
         model.SelectedIndex = (int)_model;
         live.AddRow(modelLabel, model);
-        _view = live.Add(new ControllerArt { Width = live.ContentWidth, Height = 320, Model = _model });
+        _view = live.Add(new ControllerArt { Width = live.ContentWidth, Height = 330, Model = _model });
         model.SelectedIndexChanged += (_, _) =>
         {
             _model = (ControllerModel)model.SelectedIndex;

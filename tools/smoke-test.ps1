@@ -64,7 +64,11 @@ for ($i = 0; $i -lt $pages.Count; $i++) {
 }
 
 # Configurações com a janela maximizada, para mostrar os cartões do fim (créditos e "Sobre").
-Add-Type -Namespace Win32 -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);'
+Add-Type -Namespace Win32 -Name Window -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
+'@
 $process.Refresh()
 [void][Win32.Window]::ShowWindow($process.MainWindowHandle, 3)
 Start-Sleep -Milliseconds 800
@@ -72,6 +76,12 @@ Start-Sleep -Milliseconds 800
 [System.Windows.Forms.SendKeys]::SendWait("^1")
 Start-Sleep -Milliseconds 1200
 Save-Screen "7-controle-maximizada"
+# Rola até o desenho do controle.
+$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+[void][Win32.Window]::SetCursorPos([int]($bounds.Width * 0.55), [int]($bounds.Height * 0.6))
+[Win32.Window]::mouse_event(0x0800, 0, 0, -720, [UIntPtr]::Zero)
+Start-Sleep -Milliseconds 800
+Save-Screen "7-controle-desenho"
 [System.Windows.Forms.SendKeys]::SendWait("^6")
 Start-Sleep -Milliseconds 1200
 Save-Screen "7-configuracoes-maximizada"

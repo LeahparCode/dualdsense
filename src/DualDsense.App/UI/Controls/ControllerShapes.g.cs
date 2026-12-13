@@ -3,39 +3,48 @@ namespace DualDsense.App.UI.Controls;
 
 internal static class ControllerShapes
 {
-    public const string DualSenseBody = "M 300 54 C 360 54 418 46 456 41 C 505 35 546 50 562 84 C 586 138 599 214 594 266 C 590 306 562 324 533 320 C 501 316 485 292 471 263 C 456 234 431 224 396 226 L 300 228 L 204 226 C 169 224 144 234 129 263 C 115 292 99 316 67 320 C 38 324 10 306 6 266 C 1 214 14 138 38 84 C 54 50 95 35 144 41 C 182 46 240 54 300 54 Z";
-    public const string DualSensePlate = "M 200 56 L 400 56 C 402 116 416 158 436 192 C 446 210 438 227 418 227 L 182 227 C 162 227 154 210 164 192 C 184 158 198 116 200 56 Z";
-    public const string DualSenseTouchpad = "M 222 60 L 378 60 Q 388 60 387 70 L 381 142 Q 380 152 371 152 L 229 152 Q 220 152 219 142 L 213 70 Q 212 60 222 60 Z";
-    public const string DualSenseLightLeft = "M 205 64 C 199 98 202 128 214 156";
-    public const string DualSenseLightRight = "M 395 64 C 401 98 398 128 386 156";
-    public const string DualSenseL1 = "M 96 46 C 96 16 206 16 206 39.6 L 206 46 C 206 37.6 96 37.6 96 46 Z";
-    public const string DualSenseR1 = "M 394 46 C 394 16 504 16 504 39.6 L 504 46 C 504 37.6 394 37.6 394 46 Z";
-    public static readonly PointF? DualSenseDpadCenter = new PointF(142f, 120f);
-    public static readonly PointF? DualSenseFaceCenter = new PointF(458f, 120f);
-    public static readonly PointF? DualSenseLstickCenter = new PointF(232f, 192f);
-    public static readonly PointF? DualSenseRstickCenter = new PointF(368f, 192f);
-    public static readonly PointF? DualSensePsCenter = new PointF(300f, 194f);
-    public static readonly PointF? DualSenseMuteCenter = new PointF(300f, 214f);
-    public static readonly PointF? DualSenseCreateCenter = new PointF(195f, 80f);
-    public static readonly PointF? DualSenseOptionsCenter = new PointF(405f, 80f);
-    public static readonly PointF? DualSenseLedsCenter = new PointF(300f, 162f);
+    public const float Width = 600f;
+    public const float Height = 340f;
 
-    public const string DualShock4Body = "M 300 48 C 360 48 420 42 454 39 C 500 35 540 46 556 76 C 576 112 590 190 585 248 C 581 290 553 306 527 301 C 501 296 489 274 477 248 C 465 224 441 214 401 216 L 300 218 L 199 216 C 159 214 135 224 123 248 C 111 274 99 296 73 301 C 47 306 19 290 15 248 C 10 190 24 112 44 76 C 60 46 100 35 146 39 C 180 42 240 48 300 48 Z";
+    public const string DualSenseBody = "M 300 50 C 350 50 398 47 430 40 C 468 30 528 27 555 50 C 580 72 593 136 597 198 C 601 260 592 314 558 328 C 532 337 506 322 494 297 C 479 264 462 237 438 229 C 408 220 340 223 300 223 C 260 223 192 220 162 229 C 138 237 121 264 106 297 C 94 322 68 337 42 328 C 8 314 -1 260 3 198 C 7 136 20 72 45 50 C 72 27 132 30 170 40 C 202 47 250 50 300 50 Z";
+    public const string DualSensePlate = "M 300 151 L 380 151 C 397 176 424 197 450 212 C 480 232 503 266 520 302 C 532 326 546 340 566 350 L 300 350 L 34 350 C 54 340 68 326 80 302 C 97 266 120 232 150 212 C 176 197 203 176 220 151 L 300 151 Z";
+    public const string DualSenseTouchpad = "M 226 52 L 374 52 Q 386 52 385.5 64 L 379 139 Q 378.5 151 367 151 L 233 151 Q 221.5 151 221 139 L 214.5 64 Q 214 52 226 52 Z";
+    public const string DualSenseLightLeft = "M 210 56 C 204 92 205 126 219 156";
+    public const string DualSenseLightRight = "M 390 56 C 396 92 395 126 381 156";
+    public const string DualSenseL1 = "M 64.0 25 L 152.0 25 Q 160 25 160 33.0 Q 160 41 152.0 41 L 64.0 41 Q 56 41 56 33.0 Q 56 25 64.0 25 Z";
+    public const string DualSenseR1 = "M 448.0 25 L 536.0 25 Q 544 25 544 33.0 Q 544 41 536.0 41 L 448.0 41 Q 440 41 440 33.0 Q 440 25 448.0 25 Z";
+    public static readonly PointF? DualSenseDpadCenter = new PointF(146f, 120f);
+    public static readonly PointF? DualSenseFaceCenter = new PointF(454f, 120f);
+    public static readonly PointF? DualSenseLstickCenter = new PointF(236f, 192f);
+    public static readonly PointF? DualSenseRstickCenter = new PointF(364f, 192f);
+    public static readonly PointF? DualSensePsCenter = new PointF(300f, 200f);
+    public static readonly PointF? DualSenseMuteCenter = new PointF(300f, 219f);
+    public static readonly PointF? DualSenseCreateCenter = new PointF(196f, 76f);
+    public static readonly PointF? DualSenseOptionsCenter = new PointF(404f, 76f);
+    public static readonly PointF? DualSenseLedsCenter = new PointF(300f, 161f);
+    public static readonly PointF? DualSenseSpeakerCenter = null;
+    public static readonly PointF? DualSenseRecessLeftCenter = null;
+    public static readonly PointF? DualSenseRecessRightCenter = null;
+
+    public const string DualShock4Body = "M 300 60 C 350 60 398 57 420 50 C 452 40 518 34 548 52 C 573 68 587 120 589 168 C 592 230 578 292 545 305 C 519 315 498 300 488 278 C 474 250 458 232 429 227 C 399 222 340 226 300 226 C 260 226 201 222 171 227 C 142 232 126 250 112 278 C 102 300 81 315 55 305 C 22 292 8 230 11 168 C 13 120 27 68 52 52 C 82 34 148 40 180 50 C 202 57 250 60 300 60 Z";
     public const string DualShock4Plate = "";
-    public const string DualShock4Touchpad = "M 231 52 L 369 52 Q 378 52 377 61 L 373 121 Q 372 130 364 130 L 236 130 Q 228 130 227 121 L 223 61 Q 222 52 231 52 Z";
-    public const string DualShock4LightLeft = "M 236 45 L 364 45";
-    public const string DualShock4LightRight = "M 236 45 L 364 45";
-    public const string DualShock4L1 = "M 102 41 C 102 14 208 14 208 35.0 L 208 41 C 208 33.8 102 33.8 102 41 Z";
-    public const string DualShock4R1 = "M 392 41 C 392 14 498 14 498 35.0 L 498 41 C 498 33.8 392 33.8 392 41 Z";
-    public static readonly PointF? DualShock4DpadCenter = new PointF(148f, 114f);
-    public static readonly PointF? DualShock4FaceCenter = new PointF(452f, 114f);
-    public static readonly PointF? DualShock4LstickCenter = new PointF(238f, 188f);
-    public static readonly PointF? DualShock4RstickCenter = new PointF(362f, 188f);
-    public static readonly PointF? DualShock4PsCenter = new PointF(300f, 188f);
+    public const string DualShock4Touchpad = "M 241 62 L 359 62 Q 368 62 367.5 71 L 363 121 Q 362.5 130 354 130 L 246 130 Q 237.5 130 237 121 L 232.5 71 Q 232 62 241 62 Z";
+    public const string DualShock4LightLeft = "M 240 57 L 360 57";
+    public const string DualShock4LightRight = "";
+    public const string DualShock4L1 = "M 65.5 36 L 150.5 36 Q 158 36 158 43.5 Q 158 51 150.5 51 L 65.5 51 Q 58 51 58 43.5 Q 58 36 65.5 36 Z";
+    public const string DualShock4R1 = "M 449.5 36 L 534.5 36 Q 542 36 542 43.5 Q 542 51 534.5 51 L 449.5 51 Q 442 51 442 43.5 Q 442 36 449.5 36 Z";
+    public static readonly PointF? DualShock4DpadCenter = new PointF(150f, 118f);
+    public static readonly PointF? DualShock4FaceCenter = new PointF(450f, 118f);
+    public static readonly PointF? DualShock4LstickCenter = new PointF(240f, 190f);
+    public static readonly PointF? DualShock4RstickCenter = new PointF(360f, 190f);
+    public static readonly PointF? DualShock4PsCenter = new PointF(300f, 198f);
     public static readonly PointF? DualShock4MuteCenter = null;
-    public static readonly PointF? DualShock4CreateCenter = new PointF(210f, 70f);
-    public static readonly PointF? DualShock4OptionsCenter = new PointF(390f, 70f);
+    public static readonly PointF? DualShock4CreateCenter = new PointF(214f, 72f);
+    public static readonly PointF? DualShock4OptionsCenter = new PointF(386f, 72f);
     public static readonly PointF? DualShock4LedsCenter = null;
+    public static readonly PointF? DualShock4SpeakerCenter = new PointF(300f, 150f);
+    public static readonly PointF? DualShock4RecessLeftCenter = new PointF(150f, 118f);
+    public static readonly PointF? DualShock4RecessRightCenter = new PointF(450f, 118f);
 
     public static readonly IReadOnlyDictionary<string, string> Paths = new Dictionary<string, string>
     {
@@ -66,6 +75,9 @@ internal static class ControllerShapes
         ["DualSenseCreate"] = DualSenseCreateCenter,
         ["DualSenseOptions"] = DualSenseOptionsCenter,
         ["DualSenseLeds"] = DualSenseLedsCenter,
+        ["DualSenseSpeaker"] = DualSenseSpeakerCenter,
+        ["DualSenseRecessLeft"] = DualSenseRecessLeftCenter,
+        ["DualSenseRecessRight"] = DualSenseRecessRightCenter,
         ["DualShock4Dpad"] = DualShock4DpadCenter,
         ["DualShock4Face"] = DualShock4FaceCenter,
         ["DualShock4Lstick"] = DualShock4LstickCenter,
@@ -75,5 +87,8 @@ internal static class ControllerShapes
         ["DualShock4Create"] = DualShock4CreateCenter,
         ["DualShock4Options"] = DualShock4OptionsCenter,
         ["DualShock4Leds"] = DualShock4LedsCenter,
+        ["DualShock4Speaker"] = DualShock4SpeakerCenter,
+        ["DualShock4RecessLeft"] = DualShock4RecessLeftCenter,
+        ["DualShock4RecessRight"] = DualShock4RecessRightCenter,
     };
 }
