@@ -27,9 +27,9 @@ public static class ControllerDiagnostics
     private static readonly string[] KnownControllerApps = ["DSX", "DualSenseX", "DualSenseY", "DS4Windows", "InputMapper"];
 
     private const string RepairSteps =
-        "Para parear de novo: 1) em Configurações do Windows > Bluetooth e dispositivos, remova o DualSense; " +
-        "2) com o controle desligado, segure Create (botão pequeno à esquerda do touchpad) + PS até a luz piscar rápido; " +
-        "3) clique em Adicionar dispositivo > Bluetooth e escolha \"DualSense Wireless Controller\".";
+        "Para parear de novo: 1) em Configurações do Windows > Bluetooth e dispositivos, remova o controle; " +
+        "2) com o controle desligado, segure o botão pequeno à esquerda do touchpad (Create no DualSense, Share no DualShock 4) + PS até a luz piscar rápido; " +
+        "3) clique em Adicionar dispositivo > Bluetooth e escolha \"DualSense Wireless Controller\" ou \"Wireless Controller\" (DualShock 4).";
 
     public static ControllerDiagnosis Diagnose(ControllerHub hub)
     {
@@ -41,7 +41,7 @@ public static class ControllerDiagnostics
         (string title, string advice) = cause switch
         {
             MissingControllerCause.NotConnected => (
-                "O Windows não está vendo nenhum DualSense",
+                "O Windows não está vendo nenhum DualSense ou DualShock 4",
                 "Pelo cabo: use um cabo USB-C de dados (alguns só carregam). Pelo Bluetooth: o controle ainda não foi pareado com este PC. " + RepairSteps),
 
             MissingControllerCause.PairedNotConnected => (

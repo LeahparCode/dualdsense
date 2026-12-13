@@ -32,7 +32,7 @@ public sealed class ControllerSession : IDisposable
 
     public OutputComposer Composer { get; } = new();
 
-    public DualSenseDevice Device { get; private set; } = null!;
+    public ControllerDevice Device { get; private set; } = null!;
 
     public DateTime ConnectedAt { get; } = DateTime.Now;
 
@@ -62,7 +62,7 @@ public sealed class ControllerSession : IDisposable
     public static ControllerSession? TryOpen(HidDevice hid, ViGEmHost vigem, Profile profile, out string? error, out ProbeResult result)
     {
         var session = new ControllerSession(vigem, profile);
-        var device = DualSenseDevice.TryOpen(hid, session.Composer.Compose, out error, out result);
+        var device = ControllerDevice.TryOpen(hid, session.Composer.Compose, out error, out result);
         if (device is null)
         {
             session.Composer.Changed -= session.OnComposerChanged;
@@ -120,7 +120,7 @@ public sealed class ControllerSession : IDisposable
         Composer.SetGameRumble(0, 0);
     }
 
-    private void OnState(DualSenseDevice device, ControllerState state)
+    private void OnState(ControllerDevice device, ControllerState state)
     {
         var (leftThreshold, rightThreshold) = Composer.TriggerThresholds;
         var options = _profile.ToEmulationOptions(leftThreshold, rightThreshold);

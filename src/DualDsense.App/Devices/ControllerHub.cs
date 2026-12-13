@@ -187,8 +187,8 @@ public sealed class ControllerHub : IDisposable
         try
         {
             candidates = DeviceList.Local
-                .GetHidDevices(DualSenseIds.SonyVendorId)
-                .Where(d => DualSenseIds.IsSupportedProduct(d.VendorID, d.ProductID))
+                .GetHidDevices(ControllerIds.SonyVendorId)
+                .Where(d => ControllerIds.IsSupported(d.VendorID, d.ProductID))
                 .ToList();
             _enumerationError = null;
         }

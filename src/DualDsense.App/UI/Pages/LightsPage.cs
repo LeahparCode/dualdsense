@@ -96,7 +96,7 @@ internal sealed class LightsPage : Page
         _speed.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { LightSpeed = (int)_speed.Value });
         _brightness.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { LightBrightness = (int)_brightness.Value });
 
-        var leds = AddCard("LEDs", "Os LEDs abaixo do touchpad indicam o número do jogador, como no PS5.");
+        var leds = AddCard("LEDs (só DualSense)", "Os LEDs abaixo do touchpad indicam o número do jogador, como no PS5. O DualShock 4 não tem esses LEDs nem o de microfone; nele vale só a barra de luz.");
         _player = Theme.Combo();
         _player.AccessibleName = "LEDs de jogador";
         _player.Items.AddRange(["Apagados", "Jogador 1", "Jogador 2", "Jogador 3", "Jogador 4", "Todos acesos"]);

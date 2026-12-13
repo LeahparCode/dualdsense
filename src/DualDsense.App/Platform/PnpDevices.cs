@@ -40,7 +40,7 @@ public static unsafe partial class PnpDevices
                 }
 
                 string id = new(buffer);
-                if (!DualSenseIds.IsDualSenseInstanceId(id))
+                if (!ControllerIds.IsSupportedInstanceId(id))
                 {
                     continue;
                 }

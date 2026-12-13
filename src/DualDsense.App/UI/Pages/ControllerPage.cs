@@ -15,6 +15,8 @@ internal sealed class ControllerPage : Page
 
     private readonly BatteryIndicator _battery;
     private readonly ControllerPhoto _view;
+    private readonly ComboBox _modelCombo;
+    private ControllerKind? _lastKind;
     private readonly Button _rumbleLeft;
     private readonly Button _rumbleRight;
     private readonly Button _disconnect;
@@ -66,7 +68,7 @@ internal sealed class ControllerPage : Page
             {
                 MessageBox.Show(this,
                     "Não foi possível liberar no HidHide (a permissão de administrador foi negada ou o HidHide não respondeu).\n\n" +
-                    "Você pode fazer isso à mão: abra o \"HidHide Configuration Client\", desmarque o DualSense na aba Devices " +
+                    "Você pode fazer isso à mão: abra o \"HidHide Configuration Client\", desmarque o controle na aba Devices " +
                     "e adicione o DualDsense.exe na aba Applications.",
                     "DualDsense", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -81,8 +83,8 @@ internal sealed class ControllerPage : Page
         var live = AddCard("Teste ao vivo", "Aperte os botões e mexa os analógicos para conferir se tudo responde.");
         var modelLabel = Theme.Label("Visual:", Theme.Small, Theme.SubText);
         modelLabel.Margin = new Padding(0, 8, 6, 0);
-        var model = Theme.Combo(160);
-        model.AccessibleName = "Modelo do desenho";
+        var model = _modelCombo = Theme.Combo(160);
+        model.AccessibleName = "Modelo da foto";
         model.Items.AddRange(["DualSense", "DualShock 4"]);
         model.SelectedIndex = (int)_model;
         live.AddRow(modelLabel, model);
@@ -142,7 +144,7 @@ internal sealed class ControllerPage : Page
         if (c is null)
         {
             _name.Text = "Nenhum controle conectado";
-            _details.Text = "Ligue o DualSense pelo cabo USB ou pareie pelo Bluetooth do Windows. Ele aparece aqui sozinho.";
+            _details.Text = "Ligue o DualSense ou o DualShock 4 pelo cabo USB, ou pareie pelo Bluetooth do Windows. Ele aparece aqui sozinho.";
             _battery.Visible = false;
             _emulation.Text = string.Empty;
 
@@ -158,6 +160,14 @@ internal sealed class ControllerPage : Page
         }
 
         var d = c.Device;
+
+        // A foto acompanha o controle conectado (dá para trocar à mão depois).
+        if (_lastKind != d.Kind)
+        {
+            _lastKind = d.Kind;
+            _modelCombo.SelectedIndex = d.Kind == ControllerKind.DualShock4 ? 1 : 0;
+        }
+
         string connection = d.Connection == ConnectionType.Usb ? "USB" : "Bluetooth";
         string firmware = d.FirmwareVersion is null ? string.Empty : $" · firmware {d.FirmwareVersion}";
         string more = controllers.Count > 1 ? $" · {controllers.Count} controles conectados" : string.Empty;
@@ -174,7 +184,7 @@ internal sealed class ControllerPage : Page
             EmulationMode.DualShock4 => "Os jogos veem um DualShock 4.",
             _ when App.ActiveProfile.Emulation != EmulationMode.None && !App.ViGEm.IsAvailable =>
                 "Emulação indisponível: instale o ViGEmBus (veja a página Emulação).",
-            _ => "Emulação desligada: os jogos veem o DualSense original.",
+            _ => $"Emulação desligada: os jogos veem o {d.ProductName} original.",
         };
     }
 

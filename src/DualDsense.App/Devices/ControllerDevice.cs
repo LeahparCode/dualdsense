@@ -6,17 +6,17 @@ using HidSharp;
 namespace DualDsense.App.Devices;
 
 /// <summary>
-/// Um DualSense aberto. Tem duas threads próprias: uma lê relatórios (bloqueante, sem polling)
+/// Um controle aberto (DualSense, DualSense Edge ou DualShock 4). Tem duas threads próprias: uma lê relatórios (bloqueante, sem polling)
 /// e outra escreve só quando a saída muda, com limite de taxa. Nenhuma das duas toca na interface.
 /// </summary>
-public sealed class DualSenseDevice : IDisposable
+public sealed class ControllerDevice : IDisposable
 {
     private const int MinWriteIntervalMs = 4;
     private const int ReadTimeoutMs = 1500;
 
     private readonly HidDevice _device;
     private readonly HidStream _stream;
-    private readonly OutputReportBuilder _builder;
+    private readonly IOutputReportBuilder _builder;
     private readonly Func<OutputState> _composeOutput;
     private readonly AutoResetEvent _writeSignal = new(false);
     private readonly CancellationTokenSource _cts = new();
@@ -29,15 +29,16 @@ public sealed class DualSenseDevice : IDisposable
     private int _disposed;
     private int _disconnectRaised;
 
-    private DualSenseDevice(HidDevice device, HidStream stream, ConnectionType connection, Func<OutputState> composeOutput)
+    private ControllerDevice(HidDevice device, HidStream stream, ControllerKind kind, ConnectionType connection, Func<OutputState> composeOutput)
     {
         _device = device;
         _stream = stream;
         _composeOutput = composeOutput;
+        Kind = kind;
         Connection = connection;
         DevicePath = device.DevicePath;
-        ProductName = DualSenseIds.ProductName(device.ProductID);
-        _builder = new OutputReportBuilder(connection);
+        ProductName = ControllerIds.ProductName(kind);
+        _builder = OutputReportBuilders.For(kind, connection);
         int maxOutput = device.GetMaxOutputReportLength();
         _outputLength = maxOutput > 0 ? maxOutput : _builder.ReportSize;
 
@@ -49,6 +50,10 @@ public sealed class DualSenseDevice : IDisposable
 
     public string DevicePath { get; }
     public string ProductName { get; }
+    public ControllerKind Kind { get; }
+
+    /// <summary>Gatilhos adaptativos, LEDs de jogador e botão de microfone só existem no DualSense.</summary>
+    public bool HasAdaptiveTriggers => Kind.IsDualSenseFamily();
     public ConnectionType Connection { get; }
 
     /// <summary>Endereço Bluetooth (MAC) do controle, quando foi possível ler.</summary>
@@ -57,10 +62,10 @@ public sealed class DualSenseDevice : IDisposable
     public string? FirmwareVersion { get; private set; }
 
     /// <summary>Chamado na thread de leitura a cada relatório. Mantenha o tratamento rápido.</summary>
-    public event Action<DualSenseDevice, ControllerState>? StateReceived;
+    public event Action<ControllerDevice, ControllerState>? StateReceived;
 
     /// <summary>Chamado uma vez quando o controle some (cabo removido, Bluetooth desligado).</summary>
-    public event Action<DualSenseDevice>? Disconnected;
+    public event Action<ControllerDevice>? Disconnected;
 
     public ControllerState State
     {
@@ -76,7 +81,7 @@ public sealed class DualSenseDevice : IDisposable
     /// <summary>
     /// Abre o controle. Quando não dá, <paramref name="error"/> explica o motivo (vai para o diagnóstico).
     /// </summary>
-    public static DualSenseDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput, out string? error, out ProbeResult result)
+    public static ControllerDevice? TryOpen(HidDevice device, Func<OutputState> composeOutput, out string? error, out ProbeResult result)
     {
         error = null;
         result = ProbeResult.Failed;
@@ -103,9 +108,10 @@ public sealed class DualSenseDevice : IDisposable
             stream = hidStream;
             stream.ReadTimeout = ReadTimeoutMs;
             stream.WriteTimeout = 1000;
+            var kind = ControllerIds.Identify(device.VendorID, device.ProductID) ?? ControllerKind.DualSense;
             var connection = inputLength >= DualSenseIds.BtInputReportSize ? ConnectionType.Bluetooth : ConnectionType.Usb;
-            var opened = new DualSenseDevice(device, stream, connection, composeOutput);
-            stream = null; // agora pertence ao DualSenseDevice
+            var opened = new ControllerDevice(device, stream, kind, connection, composeOutput);
+            stream = null; // agora pertence ao ControllerDevice
             result = ProbeResult.Opened;
             return opened;
         }
@@ -124,7 +130,11 @@ public sealed class DualSenseDevice : IDisposable
 
     public void Start()
     {
-        TryWrite(_builder.BuildLightbarRelease());
+        if (_builder.BuildInitialReport() is { } initial)
+        {
+            TryWrite(initial);
+        }
+
         _reader.Start();
         _writer.Start();
         RequestOutputUpdate();
@@ -139,30 +149,75 @@ public sealed class DualSenseDevice : IDisposable
         }
     }
 
+    // Relatórios de recurso do DualShock 4.
+    private const byte Ds4FeatureCalibrationUsb = 0x02;
+    private const byte Ds4FeatureCalibrationBt = 0x05;
+    private const byte Ds4FeaturePairingInfo = 0x12;
+
     private void ReadDeviceInfo()
     {
         int featureLength = Math.Max(_device.GetMaxFeatureReportLength(), 64);
+
+        if (Kind == ControllerKind.DualShock4)
+        {
+            // Ler a calibração tira o Bluetooth do modo de relatório simples (0x01) para o completo (0x11).
+            TryGetFeature(Connection == ConnectionType.Usb ? Ds4FeatureCalibrationUsb : Ds4FeatureCalibrationBt, featureLength, out _);
+            if (TryGetFeature(Ds4FeaturePairingInfo, featureLength, out var ds4Pairing) && ds4Pairing.Length >= 7)
+            {
+                BluetoothAddress = ReadAddress(ds4Pairing);
+            }
+
+            BluetoothAddress ??= AddressFromSerial();
+            return;
+        }
 
         // Ler a calibração também tira o Bluetooth do modo de relatório simples.
         TryGetFeature(DualSenseIds.FeatureCalibration, featureLength, out _);
 
         if (TryGetFeature(DualSenseIds.FeaturePairingInfo, featureLength, out var pairing) && pairing.Length >= 7)
         {
-            ulong address = 0;
-            for (int i = 6; i >= 1; i--)
-            {
-                address = (address << 8) | pairing[i];
-            }
-
-            BluetoothAddress = address == 0 ? null : address;
+            BluetoothAddress = ReadAddress(pairing);
         }
+
+        BluetoothAddress ??= AddressFromSerial();
 
         if (TryGetFeature(DualSenseIds.FeatureFirmwareInfo, featureLength, out var firmware) && firmware.Length >= 46)
         {
             int update = firmware[44] | (firmware[45] << 8);
             FirmwareVersion = $"{update >> 8}.{update & 0xFF:D2}";
             // A vibração "v2" (mais suave) existe a partir do firmware 2.21 (maior 2, menor 21).
-            _builder.ImprovedRumble = update >= ((2 << 8) | 21);
+            if (_builder is OutputReportBuilder dualSense)
+            {
+                dualSense.ImprovedRumble = update >= ((2 << 8) | 21);
+            }
+        }
+    }
+
+    /// <summary>MAC nos bytes 1 a 6, do menos para o mais significativo (formato do BLUETOOTH_ADDRESS).</summary>
+    private static ulong? ReadAddress(byte[] report)
+    {
+        ulong address = 0;
+        for (int i = 6; i >= 1; i--)
+        {
+            address = (address << 8) | report[i];
+        }
+
+        return address == 0 ? null : address;
+    }
+
+    /// <summary>No Bluetooth o Windows costuma expor o MAC como número de série (ex.: "a4ae12345678").</summary>
+    private ulong? AddressFromSerial()
+    {
+        try
+        {
+            string hex = new string((_device.GetSerialNumber() ?? string.Empty).Where(Uri.IsHexDigit).ToArray());
+            return hex.Length == 12 && ulong.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out ulong value) && value != 0
+                ? value
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -210,7 +265,7 @@ public sealed class DualSenseDevice : IDisposable
                 break;
             }
 
-            if (count <= 0 || !InputReportParser.TryParse(buffer.AsSpan(0, count), Connection, out var state))
+            if (count <= 0 || !InputReports.TryParse(Kind, buffer.AsSpan(0, count), Connection, out var state))
             {
                 continue;
             }
@@ -285,12 +340,15 @@ public sealed class DualSenseDevice : IDisposable
 
     private bool TryWrite(byte[] report)
     {
-        // O Windows exige o tamanho exato do relatório declarado pelo aparelho (no USB costuma ser 48 bytes).
-        // Todos os campos que usamos cabem nos primeiros 48, então cortar ou completar com zeros é seguro.
-        if (report.Length != _outputLength)
+        // USB: o Windows exige o tamanho declarado pelo aparelho (no DualSense costuma ser 48 bytes; todos os
+        // campos que usamos cabem nele, então cortar ou completar com zeros é seguro).
+        // Bluetooth: o aparelho declara até 547 bytes (relatórios de áudio), mas o de luz e vibração tem
+        // exatamente 78; mandamos esse tamanho, como o DS4Windows.
+        int length = Connection == ConnectionType.Usb ? _outputLength : _builder.ReportSize;
+        if (report.Length != length)
         {
-            var sized = new byte[_outputLength];
-            Array.Copy(report, sized, Math.Min(report.Length, _outputLength));
+            var sized = new byte[length];
+            Array.Copy(report, sized, Math.Min(report.Length, length));
             report = sized;
         }
 

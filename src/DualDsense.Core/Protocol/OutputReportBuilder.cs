@@ -5,7 +5,7 @@ namespace DualDsense.Core.Protocol;
 /// <summary>
 /// Monta relatórios de saída do DualSense (USB 0x02 e Bluetooth 0x31 com CRC).
 /// </summary>
-public sealed class OutputReportBuilder
+public sealed class OutputReportBuilder : IOutputReportBuilder
 {
     // Bits de validade: dizem ao controle quais campos do relatório aplicar.
     private const byte Flag0CompatibleVibration = 0x01;
@@ -51,6 +51,8 @@ public sealed class OutputReportBuilder
     /// Relatório que libera a barra de luz do controle de fábrica (animação azul inicial),
     /// para que as cores que mandamos depois sejam aplicadas. Envie uma vez ao conectar.
     /// </summary>
+    public byte[]? BuildInitialReport() => BuildLightbarRelease();
+
     public byte[] BuildLightbarRelease()
     {
         var report = new byte[ReportSize];

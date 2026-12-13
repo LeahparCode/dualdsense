@@ -7,6 +7,7 @@ namespace DualDsense.App.UI.Pages;
 internal sealed class TriggersPage : Page
 {
     private readonly Card _gameBanner;
+    private readonly Card _ds4Notice;
     private readonly TriggerEditor _left;
     private readonly TriggerEditor _right;
 
@@ -18,6 +19,9 @@ internal sealed class TriggersPage : Page
         var giveBack = Theme.Button("Voltar às minhas configurações", primary: true);
         giveBack.Click += (_, _) => App.ResetGameControl();
         _gameBanner.Add(giveBack);
+
+        _ds4Notice = AddCard("O DualShock 4 não tem gatilhos adaptativos",
+            "Estas configurações valem quando você usar um DualSense. Com o DualShock 4, L2 e R2 continuam funcionando normalmente, só sem resistência.");
 
         var leftCard = AddCard("Gatilho esquerdo (L2)", "O efeito é aplicado assim que você muda. Aperte o L2 para sentir.");
         _left = new TriggerEditor(leftCard);
@@ -37,6 +41,7 @@ internal sealed class TriggersPage : Page
         clear.Click += (_, _) => App.UpdateActiveProfile(p => p with { LeftTrigger = TriggerConfig.Normal, RightTrigger = TriggerConfig.Normal });
 
         App.GameActivity += UpdateBanner;
+        App.ControllersChanged += UpdateBanner;
     }
 
     protected override void LoadValues()
@@ -52,6 +57,7 @@ internal sealed class TriggersPage : Page
         if (!IsDisposed)
         {
             _gameBanner.Visible = App.GameHasControl;
+            _ds4Notice.Visible = App.PrimaryController?.Device.HasAdaptiveTriggers == false;
         }
     }
 
@@ -60,6 +66,7 @@ internal sealed class TriggersPage : Page
         if (disposing)
         {
             App.GameActivity -= UpdateBanner;
+            App.ControllersChanged -= UpdateBanner;
         }
 
         base.Dispose(disposing);

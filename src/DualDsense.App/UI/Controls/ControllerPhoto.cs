@@ -124,7 +124,7 @@ internal sealed class ControllerPhoto : Control
 
         string caption = _connected
             ? $"L2 {s.L2}   ·   R2 {s.R2}"
-            : "Conecte um DualSense por cabo USB ou Bluetooth para testar.";
+            : "Conecte um DualSense ou DualShock 4 por cabo USB ou Bluetooth para testar.";
         TextRenderer.DrawText(g, caption, Theme.Small, new Rectangle(0, (int)topRect.Bottom + 2, Width, textHeight),
             Theme.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }

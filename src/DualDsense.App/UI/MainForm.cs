@@ -42,7 +42,7 @@ internal sealed class MainForm : Form
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 200, BackColor = Theme.Sidebar, Padding = new Padding(12, 18, 12, 14) };
         var brand = Theme.Label("DualDsense", Theme.Brand);
         brand.Location = new Point(18, 18);
-        var tagline = Theme.Label("DualSense no PC, sem peso", Theme.Small, Theme.SubText);
+        var tagline = Theme.Label("DualSense e DualShock 4 no PC", Theme.Small, Theme.SubText);
         tagline.Location = new Point(19, 48);
 
         var navStack = new FlowLayoutPanel

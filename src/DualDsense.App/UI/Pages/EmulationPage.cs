@@ -27,10 +27,10 @@ internal sealed class EmulationPage : Page
     public EmulationPage(AppController app)
         : base(app, "Emulação")
     {
-        var mode = AddCard("Controle virtual", "Como os jogos vão enxergar o seu DualSense. Gatilhos adaptativos e luzes funcionam em todos os modos.");
+        var mode = AddCard("Controle virtual", "Como os jogos vão enxergar o seu controle. Gatilhos adaptativos (DualSense) e luzes funcionam em todos os modos.");
         _xbox = mode.Add(Theme.Radio("Xbox 360 — funciona com quase todos os jogos de PC"));
         _ds4 = mode.Add(Theme.Radio("DualShock 4 — mantém giroscópio, touchpad e ícones do PlayStation"));
-        _none = mode.Add(Theme.Radio("Desligada — os jogos usam o DualSense original (ex.: jogos com suporte nativo)"));
+        _none = mode.Add(Theme.Radio("Desligada — os jogos usam o controle original (ex.: jogos com suporte nativo)"));
         _vigemStatus = mode.Add(Theme.Label(string.Empty, Theme.Small));
         _vigemInstall = Theme.Button("Baixar o ViGEmBus");
         var retry = Theme.Button("Verificar de novo");
@@ -66,9 +66,9 @@ internal sealed class EmulationPage : Page
         };
 
         var hide = AddCard("Evitar comandos em dobro (HidHide)",
-            "Alguns jogos leem o DualSense original e o controle virtual ao mesmo tempo. O HidHide esconde o original dos jogos; o DualDsense continua vendo. O Windows vai pedir permissão de administrador ao aplicar.");
+            "Alguns jogos leem o controle original e o controle virtual ao mesmo tempo. O HidHide esconde o original dos jogos; o DualDsense continua vendo. O Windows vai pedir permissão de administrador ao aplicar.");
         _hidHideStatus = hide.Add(Theme.Label(string.Empty, Theme.Small));
-        _hide = hide.Add(Theme.CheckBox("Esconder o DualSense original dos jogos"));
+        _hide = hide.Add(Theme.CheckBox("Esconder o controle original dos jogos"));
         _hidHideInstall = Theme.Button("Baixar o HidHide");
         hide.AddRow(_hidHideInstall);
         _hidHideInstall.Click += (_, _) => OpenUrl(HidHideUrl);

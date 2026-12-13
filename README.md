@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  O controle DualSense no PC, sem peso.<br>
+  DualSense e DualShock 4 no PC, sem peso.<br>
   Gatilhos adaptativos, luzes, emulação de Xbox 360 e DualShock 4, e compatibilidade com mods feitos para o DSX.
 </p>
 
@@ -29,7 +29,8 @@ O DualSenseX gratuito ficou pesado e parado no tempo. O DualDsense foi escrito d
 
 | | |
 |---|---|
-| **Conexão** | USB e Bluetooth, detecção automática ao conectar e desconectar, DualSense e DualSense Edge, vários controles ao mesmo tempo |
+| **Conexão** | USB e Bluetooth, detecção automática ao conectar e desconectar, vários controles ao mesmo tempo |
+| **Controles** | DualSense, DualSense Edge e DualShock 4 (1ª e 2ª geração e o adaptador sem fio da Sony). No DualShock 4 funcionam botões, analógicos, touchpad, giroscópio, vibração, barra de luz e bateria; ele não tem gatilhos adaptativos, LEDs de jogador nem botão de microfone |
 | **Gatilhos adaptativos** | Resistência, arma semiautomática e automática, arco, galope, máquina, vibração, predefinições (suave a travado, GameCube, serrilhado) e modo avançado com valores crus |
 | **Luzes** | Cor da barra de luz, barra mostrando a bateria, LEDs de jogador, brilho e LED do microfone |
 | **Emulação** | Xbox 360 (máxima compatibilidade) ou DualShock 4 (com giroscópio, acelerômetro e touchpad), zona morta radial, intensidade da vibração |
