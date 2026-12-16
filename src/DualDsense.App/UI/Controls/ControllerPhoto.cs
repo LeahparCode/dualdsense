@@ -38,6 +38,9 @@ internal sealed class ControllerPhoto : Control
     private readonly Dictionary<string, Image> _photos = [];
     private Bitmap? _frontScaled;
     private Bitmap? _topScaled;
+
+    // Máscaras da barra de luz (brilho e faixa), já no tamanho de tela, pintadas com a cor atual.
+    private Bitmap? _frontLight, _frontGlow, _topLight, _topGlow;
     private string _cacheKey = string.Empty;
 
     private ControllerState _state = ControllerState.Neutral;
@@ -118,6 +121,17 @@ internal sealed class ControllerPhoto : Control
         g.DrawImageUnscaled(_frontScaled!, (int)frontRect.X, (int)frontRect.Y);
         g.DrawImageUnscaled(_topScaled!, (int)topRect.X, (int)topRect.Y);
 
+        if (_connected)
+        {
+            // A barra de luz da foto ganha a cor real, seguindo exatamente as faixas da imagem.
+            bool off = _light.R + _light.G + _light.B < 24;
+            var color = off ? Color.FromArgb(60, 64, 76) : _light;
+            Tint(g, _frontGlow, frontRect.Location, color, off ? 0 : 0.85f);
+            Tint(g, _frontLight, frontRect.Location, color, 1);
+            Tint(g, _topGlow, topRect.Location, color, off ? 0 : 0.85f);
+            Tint(g, _topLight, topRect.Location, color, 1);
+        }
+
         var s = _connected ? _state : ControllerState.Neutral;
         DrawFrontOverlays(g, frontRect, frontScale, s);
         DrawTopOverlays(g, topRect, topScale, s);
@@ -139,8 +153,6 @@ internal sealed class ControllerPhoto : Control
 
         if (_connected)
         {
-            DrawLight(g, spots, "LightLeft", px);
-            DrawLight(g, spots, "LightRight", px);
             DrawPlayerLeds(g, spots, px);
         }
 
@@ -179,17 +191,6 @@ internal sealed class ControllerPhoto : Control
         g.TranslateTransform(area.X, area.Y);
         g.ScaleTransform(scale, scale);
         float px = 1 / scale;
-
-        if (_connected)
-        {
-            DrawLight(g, spots, "LightLeft", px);
-            DrawLight(g, spots, "LightRight", px);
-            if (spots.TryGetValue("LightBar", out var bar))
-            {
-                using var brush = new SolidBrush(Color.FromArgb(215, _light));
-                g.FillPath(brush, Shape(bar));
-            }
-        }
 
         Highlight(g, spots, "L1", s.IsPressed(Buttons.L1), px);
         Highlight(g, spots, "R1", s.IsPressed(Buttons.R1), px);
@@ -240,20 +241,25 @@ internal sealed class ControllerPhoto : Control
         g.DrawPath(ring, path);
     }
 
-    private void DrawLight(Graphics g, IReadOnlyDictionary<string, PhotoSpot> spots, string name, float px)
+    /// <summary>Desenha uma máscara branca (já no tamanho de tela) trocando o branco pela cor dada.</summary>
+    private static void Tint(Graphics g, Bitmap? mask, PointF at, Color color, float opacity)
     {
-        if (!spots.TryGetValue(name, out var spot))
+        if (mask is null || opacity <= 0)
         {
             return;
         }
 
-        var path = Shape(spot);
-        bool off = _light.R + _light.G + _light.B < 24;
-        var color = off ? Color.FromArgb(60, 64, 76) : _light;
-        using var glow = new Pen(Color.FromArgb(off ? 0 : 90, color), 9 * px) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        using var line = new Pen(color, 3.5f * px) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        g.DrawPath(glow, path);
-        g.DrawPath(line, path);
+        var matrix = new ColorMatrix(
+        [
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, opacity, 0],
+            [color.R / 255f, color.G / 255f, color.B / 255f, 0, 1],
+        ]);
+        using var attributes = new ImageAttributes();
+        attributes.SetColorMatrix(matrix);
+        g.DrawImage(mask, new Rectangle((int)at.X, (int)at.Y, mask.Width, mask.Height), 0, 0, mask.Width, mask.Height, GraphicsUnit.Pixel, attributes);
     }
 
     private void DrawPlayerLeds(Graphics g, IReadOnlyDictionary<string, PhotoSpot> spots, float px)
@@ -347,11 +353,28 @@ internal sealed class ControllerPhoto : Control
         }
 
         _cacheKey = key;
-        _frontScaled?.Dispose();
-        _topScaled?.Dispose();
+        DisposeScaled();
         float opacity = _connected ? 1f : 0.55f;
-        _frontScaled = Scale(front, Size.Round(frontRect.Size), opacity);
-        _topScaled = Scale(top, Size.Round(topRect.Size), opacity);
+        var frontSize = Size.Round(frontRect.Size);
+        var topSize = Size.Round(topRect.Size);
+        _frontScaled = Scale(front, frontSize, opacity);
+        _topScaled = Scale(top, topSize, opacity);
+        _frontLight = ScaleOptional(Prefix + "FrontLight", frontSize);
+        _frontGlow = ScaleOptional(Prefix + "FrontGlow", frontSize);
+        _topLight = ScaleOptional(Prefix + "TopLight", topSize);
+        _topGlow = ScaleOptional(Prefix + "TopGlow", topSize);
+    }
+
+    private Bitmap? ScaleOptional(string name, Size size) => Photo(name) is { } image ? Scale(image, size, 1f) : null;
+
+    private void DisposeScaled()
+    {
+        foreach (var bitmap in new[] { _frontScaled, _topScaled, _frontLight, _frontGlow, _topLight, _topGlow })
+        {
+            bitmap?.Dispose();
+        }
+
+        _frontScaled = _topScaled = _frontLight = _frontGlow = _topLight = _topGlow = null;
     }
 
     private static Bitmap Scale(Image source, Size size, float opacity)
@@ -459,8 +482,7 @@ internal sealed class ControllerPhoto : Control
     {
         if (disposing)
         {
-            _frontScaled?.Dispose();
-            _topScaled?.Dispose();
+            DisposeScaled();
             foreach (var image in _photos.Values)
             {
                 image.Dispose();

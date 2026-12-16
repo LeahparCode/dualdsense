@@ -23,8 +23,6 @@ internal static class ControllerPhotoSpots
                 ["LStick"] = new(SpotKind.Circle, 236f, 225f, 40f, 40f, null),
                 ["RStick"] = new(SpotKind.Circle, 450f, 225f, 40f, 40f, null),
                 ["Touchpad"] = new(SpotKind.Path, 0, 0, 0, 0, "M 216 24 L 470 24 Q 476 24 475 30 L 449 148 Q 447 154 441 154 L 245 154 Q 239 154 237 148 L 211 30 Q 210 24 216 24 Z"),
-                ["LightLeft"] = new(SpotKind.Line, 0, 0, 0, 0, "M 206 31 C 206 82 209 136 240 166"),
-                ["LightRight"] = new(SpotKind.Line, 0, 0, 0, 0, "M 480 31 C 480 82 477 136 446 166"),
                 ["Leds"] = new(SpotKind.Point, 343f, 165f, 0, 0, null),
             },
             ["DualShock4Front"] = new Dictionary<string, PhotoSpot>
@@ -43,7 +41,6 @@ internal static class ControllerPhotoSpots
                 ["LStick"] = new(SpotKind.Circle, 239f, 227f, 42f, 42f, null),
                 ["RStick"] = new(SpotKind.Circle, 451f, 227f, 42f, 42f, null),
                 ["Touchpad"] = new(SpotKind.Path, 0, 0, 0, 0, "M 240 32 L 446 32 Q 452 32 452 38 L 452 144 Q 452 150 446 150 L 240 150 Q 234 150 234 144 L 234 38 Q 234 32 240 32 Z"),
-                ["LightLeft"] = new(SpotKind.Line, 0, 0, 0, 0, "M 252 49 L 436 49"),
             },
             ["DualSenseTop"] = new Dictionary<string, PhotoSpot>
             {
@@ -51,8 +48,6 @@ internal static class ControllerPhotoSpots
                 ["R2"] = new(SpotKind.Rect, 98f, 180f, 76f, 68f, null),
                 ["L1"] = new(SpotKind.Rect, 453f, 112f, 82f, 64f, null),
                 ["L2"] = new(SpotKind.Rect, 453f, 180f, 76f, 68f, null),
-                ["LightLeft"] = new(SpotKind.Line, 0, 0, 0, 0, "M 166 56 C 154 64 154 80 164 88"),
-                ["LightRight"] = new(SpotKind.Line, 0, 0, 0, 0, "M 383 56 C 395 64 395 80 385 88"),
             },
             ["DualShock4Top"] = new Dictionary<string, PhotoSpot>
             {
@@ -60,7 +55,6 @@ internal static class ControllerPhotoSpots
                 ["R2"] = new(SpotKind.Rect, 90f, 160f, 60f, 64f, null),
                 ["L1"] = new(SpotKind.Rect, 432f, 110f, 74f, 34f, null),
                 ["L2"] = new(SpotKind.Rect, 432f, 160f, 64f, 64f, null),
-                ["LightBar"] = new(SpotKind.Path, 0, 0, 0, 0, "M 167 125 L 342 125 Q 349 126 345 132 L 333 146 Q 328 152 318 152 L 190 152 Q 180 152 175 146 L 164 132 Q 160 126 167 125 Z"),
             },
         };
 }

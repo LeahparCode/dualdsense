@@ -6,7 +6,8 @@ coordenadas aqui (em pixels da imagem) e rode: python3 tools/controller_photos.p
 A prévia desenha todas as áreas por cima das fotos para conferir o alinhamento.
 
 Tipos: rect = (centro x, centro y, largura, altura); circle = (centro x, centro y, raio);
-path = contorno fechado em formato SVG; line = traço (barra de luz); point = ponto (LEDs).
+path = contorno fechado em formato SVG; point = ponto (LEDs).
+A barra de luz não fica aqui: ela usa as máscaras geradas por tools/make_light_masks.py.
 As fotos de cima mostram o controle por trás: R1/R2 ficam à esquerda e L1/L2 à direita.
 """
 import base64
@@ -23,8 +24,6 @@ SPOTS = {
         "PS": ("circle", 343, 221, 20), "Mute": ("rect", 343, 262, 34, 10),
         "LStick": ("circle", 236, 225, 40), "RStick": ("circle", 450, 225, 40),
         "Touchpad": ("path", "M 216 24 L 470 24 Q 476 24 475 30 L 449 148 Q 447 154 441 154 L 245 154 Q 239 154 237 148 L 211 30 Q 210 24 216 24 Z"),
-        "LightLeft": ("line", "M 206 31 C 206 82 209 136 240 166"),
-        "LightRight": ("line", "M 480 31 C 480 82 477 136 446 166"),
         "Leds": ("point", 343, 165),
     },
     "DualShock4Front": {
@@ -36,18 +35,14 @@ SPOTS = {
         "PS": ("circle", 344, 225, 15),
         "LStick": ("circle", 239, 227, 42), "RStick": ("circle", 451, 227, 42),
         "Touchpad": ("path", "M 240 32 L 446 32 Q 452 32 452 38 L 452 144 Q 452 150 446 150 L 240 150 Q 234 150 234 144 L 234 38 Q 234 32 240 32 Z"),
-        "LightLeft": ("line", "M 252 49 L 436 49"),
     },
     "DualSenseTop": {
         "R1": ("rect", 97, 112, 80, 64), "R2": ("rect", 98, 180, 76, 68),
         "L1": ("rect", 453, 112, 82, 64), "L2": ("rect", 453, 180, 76, 68),
-        "LightLeft": ("line", "M 166 56 C 154 64 154 80 164 88"),
-        "LightRight": ("line", "M 383 56 C 395 64 395 80 385 88"),
     },
     "DualShock4Top": {
         "R1": ("rect", 86, 110, 72, 34), "R2": ("rect", 90, 160, 60, 64),
         "L1": ("rect", 432, 110, 74, 34), "L2": ("rect", 432, 160, 64, 64),
-        "LightBar": ("path", "M 167 125 L 342 125 Q 349 126 345 132 L 333 146 Q 328 152 318 152 L 190 152 Q 180 152 175 146 L 164 132 Q 160 126 167 125 Z"),
     },
 }
 
