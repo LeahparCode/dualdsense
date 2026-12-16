@@ -64,6 +64,14 @@ Cor fixa, **arco-íris**, **respiração**, **alternar duas cores**, **piscar** 
 
 No DualSense, os **LEDs de jogador** ficam no automático por padrão: cada controle acende o próprio número, como no PS5 (o controle 1 acende o padrão de jogador 1, o 2 o de jogador 2…). Também dá para fixar um padrão ou apagá-los, e escolher o LED do microfone.
 
+### Vibração pelo som do jogo
+O DualDsense escuta o som que sai do PC e transforma os graves (explosões, motores, tiros, música) em vibração, mesmo em jogos que não têm suporte nenhum ao DualSense.
+- **DualSense pelo cabo USB:** háptica de verdade. O som filtrado vai para os atuadores hápticos, como no PS5. Opcionalmente o som também toca no alto-falante do controle.
+- **DualSense pelo Bluetooth e DualShock 4:** os graves viram vibração nos motores.
+- Ajuste de intensidade, da faixa de graves que vira vibração e um medidor ao vivo.
+
+Para a háptica pelo cabo, o "Wireless Controller" precisa estar com **4 canais (quadrifônico)** nas configurações de som do Windows, e a saída padrão do PC precisa ser seus fones ou caixas de som (não o controle). O app avisa e abre as configurações de som se algo estiver diferente.
+
 ### Emulação
 - **Xbox 360**, a escolha mais compatível com jogos de PC.
 - **DualShock 4**, que mantém giroscópio, acelerômetro, touchpad e os ícones de PlayStation nos jogos que suportam.
@@ -84,7 +92,7 @@ No DualSense, os **LEDs de jogador** ficam no automático por padrão: cada cont
 - Tema escuro e claro (botão na barra lateral ou **Ctrl+T**).
 - Iniciar com o Windows e abrir minimizado.
 - O botão de microfone do controle pode ligar e desligar o microfone do Windows.
-- Atalhos de teclado (**Ctrl+1** a **Ctrl+6** trocam de seção) e nomes acessíveis para leitores de tela.
+- Atalhos de teclado (**Ctrl+1** a **Ctrl+7** trocam de seção) e nomes acessíveis para leitores de tela.
 - Atualização automática com um clique, conferindo a integridade do arquivo baixado.
 
 ### Diagnóstico
@@ -152,16 +160,18 @@ src/DualDsense.Core      protocolos e lógica, sem dependência do Windows
   Emulation/             mapeamento Xbox 360 e relatório do DualShock 4 virtual
   GameBridge/            UDP e arquivo de texto dos jogos
   Control/               composição perfil + jogo, efeitos de luz, alertas de bateria, diagnóstico
+  Audio/                 filtro dos graves, envelope dos motores e conversão de taxa de amostragem
+  Updates/               leitura das releases do GitHub para a atualização automática
   Settings/              perfis e configurações em JSON
   Graphics/              leitor de caminhos vetoriais
-src/DualDsense.App       app Windows: HID, ViGEm, bandeja, interface, avisos do controle
+src/DualDsense.App       app Windows: HID, ViGEm, áudio (WASAPI), bandeja, interface, avisos, atualização
 tests/DualDsense.Tests   testes do núcleo
 tools/                   ícone, posições dos botões nas fotos, preparo das fotos, teste de fumaça
 ```
 
 ## O que ainda não faz
 
-- Áudio e vibração háptica gerada pelo som do jogo.
+- Háptica pelo Bluetooth no DualSense (pelo Bluetooth a vibração pelo som usa os motores).
 - Mapear botões para teclado e mouse.
 - Usar o touchpad como mouse.
 

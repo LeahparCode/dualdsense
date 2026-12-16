@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DualDsense.App.Audio;
 using DualDsense.App.Bridge;
 using DualDsense.App.Devices;
 using DualDsense.App.Emulation;
@@ -37,6 +38,7 @@ public sealed class AppController : IDisposable
         _saveTimer = new System.Threading.Timer(_ => SaveNow(), null, Timeout.Infinite, Timeout.Infinite);
         _housekeepingTimer = new System.Threading.Timer(_ => Housekeeping(), null, Timeout.Infinite, Timeout.Infinite);
         Updates = new Updater(ui);
+        AudioHaptics = new AudioHapticsEngine(ui);
         _updateTimer = new System.Threading.Timer(_ => _ = Updates.CheckAsync(automatic: true), null, Timeout.Infinite, Timeout.Infinite);
         Updates.UpdateFound += release =>
         {
@@ -48,7 +50,11 @@ public sealed class AppController : IDisposable
             }
         };
 
-        _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
+        _hub.SessionsChanged += () => Post(() =>
+        {
+            ConfigureAudioHaptics();
+            ControllersChanged?.Invoke();
+        });
         _hub.SessionAdded += session => Post(() => _ = AnnounceWhenReadyAsync(session));
         _hub.SessionRemoved += session => Post(() => ControllerDisconnected?.Invoke(session.Device.ProductName, session.PlayerSlot));
         _hub.BatteryChanged += OnBatteryChanged;
@@ -77,6 +83,9 @@ public sealed class AppController : IDisposable
     public event Action<DualDsense.Core.Updates.ReleaseInfo>? UpdateAvailable;
 
     public Updater Updates { get; }
+
+    /// <summary>Vibração gerada pelo som do jogo.</summary>
+    public AudioHapticsEngine AudioHaptics { get; }
 
     public AppSettings Settings => _settings;
     public Profile ActiveProfile => _settings.GetActiveProfile();
@@ -120,6 +129,7 @@ public sealed class AppController : IDisposable
         if (before.GetActiveProfile() != _settings.GetActiveProfile())
         {
             _hub.ApplyProfile(_settings.GetActiveProfile());
+            ConfigureAudioHaptics();
         }
 
         if (before.CheckForUpdates != _settings.CheckForUpdates)
@@ -405,6 +415,8 @@ public sealed class AppController : IDisposable
 
     private void Post(Action action) => _ui.Post(_ => action(), null);
 
+    private void ConfigureAudioHaptics() => AudioHaptics.Configure(_settings.GetActiveProfile(), Controllers);
+
     private void ScheduleUpdateChecks(TimeSpan first) =>
         _updateTimer.Change(_settings.CheckForUpdates ? first : Timeout.InfiniteTimeSpan,
             _settings.CheckForUpdates ? TimeSpan.FromHours(6) : Timeout.InfiniteTimeSpan);
@@ -414,6 +426,7 @@ public sealed class AppController : IDisposable
         _housekeepingTimer.Dispose();
         _updateTimer.Dispose();
         Updates.Dispose();
+        AudioHaptics.Dispose();
         _saveTimer.Dispose();
         SaveNow();
         _textFile?.Dispose();

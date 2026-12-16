@@ -35,8 +35,8 @@ internal sealed class MainForm : Form
         Font = Theme.Body;
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(900, 620);
-        MinimumSize = new Size(820, 520);
+        ClientSize = new Size(900, 640);
+        MinimumSize = new Size(820, 600);
         KeyPreview = true;
 
         // ----- Barra lateral -----
@@ -61,7 +61,7 @@ internal sealed class MainForm : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             Location = new Point(12, 90),
-            Size = new Size(180, 290),
+            Size = new Size(180, 330),
             BackColor = Theme.Sidebar,
             AccessibleRole = AccessibleRole.PageTabList,
             AccessibleName = "Seções",
@@ -70,6 +70,7 @@ internal sealed class MainForm : Form
         AddNav(navStack, "Controle", Glyph.Controller, () => new ControllerPage(_app));
         AddNav(navStack, "Gatilhos", Glyph.Triggers, () => new TriggersPage(_app));
         AddNav(navStack, "Luzes", Glyph.Lights, () => new LightsPage(_app));
+        AddNav(navStack, "Vibração", Glyph.Vibration, () => new VibrationPage(_app));
         AddNav(navStack, "Emulação", Glyph.Emulation, () => new EmulationPage(_app));
         AddNav(navStack, "Jogos e mods", Glyph.Games, () => new GamesPage(_app));
         AddNav(navStack, "Configurações", Glyph.Settings, () => new SettingsPage(_app));
@@ -222,8 +223,8 @@ internal sealed class MainForm : Form
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        // Ctrl+1..6 troca de seção; Ctrl+T troca o tema.
-        if (e.Control && e.KeyCode is >= Keys.D1 and <= Keys.D6)
+        // Ctrl+1..7 troca de seção; Ctrl+T troca o tema.
+        if (e.Control && e.KeyCode is >= Keys.D1 and <= Keys.D7)
         {
             Navigate(e.KeyCode - Keys.D1);
             e.Handled = true;
@@ -248,7 +249,7 @@ internal sealed class MainForm : Form
         _app.UpdateSettings(s => s with { Theme = s.Theme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark });
 
     /// <summary>Posição da seção Configurações no menu.</summary>
-    public const int SettingsPageIndex = 5;
+    public const int SettingsPageIndex = 6;
 
     /// <summary>Seção aberta (para reabrir a mesma ao trocar de tema).</summary>
     public int CurrentPage => _pageIndex;

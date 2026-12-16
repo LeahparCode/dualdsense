@@ -1,6 +1,6 @@
 <#
   Teste de fumaça no Windows: abre o DualDsense, confere que ele não fecha sozinho,
-  tira uma captura de cada seção (atalhos Ctrl+1..6) e falha se o app registrou erros.
+  tira uma captura de cada seção (atalhos Ctrl+1..7) e falha se o app registrou erros.
   Uso: ./tools/smoke-test.ps1 -Exe publish/leve/DualDsense.exe -Out capturas
 #>
 param(
@@ -73,7 +73,7 @@ function Save-Screen([string]$name) {
 }
 
 $shell = New-Object -ComObject WScript.Shell
-$pages = @("controle", "gatilhos", "luzes", "emulacao", "jogos", "configuracoes")
+$pages = @("controle", "gatilhos", "luzes", "vibracao", "emulacao", "jogos", "configuracoes")
 for ($i = 0; $i -lt $pages.Count; $i++) {
     [void]$shell.AppActivate($process.Id)
     Start-Sleep -Milliseconds 500
@@ -94,21 +94,21 @@ Start-Sleep -Milliseconds 800
 [void]$shell.AppActivate($process.Id)
 [System.Windows.Forms.SendKeys]::SendWait("^1")
 Start-Sleep -Milliseconds 1200
-Save-Screen "7-controle-maximizada"
+Save-Screen "8-controle-maximizada"
 # Rola até o desenho do controle.
 $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 [void][Win32.Window]::SetCursorPos([int]($bounds.Width * 0.55), [int]($bounds.Height * 0.6))
 [Win32.Window]::mouse_event(0x0800, 0, 0, -720, [UIntPtr]::Zero)
 Start-Sleep -Milliseconds 800
-Save-Screen "7-controle-desenho"
-[System.Windows.Forms.SendKeys]::SendWait("^6")
+Save-Screen "8-controle-desenho"
+[System.Windows.Forms.SendKeys]::SendWait("^7")
 Start-Sleep -Milliseconds 1200
-Save-Screen "7-configuracoes-maximizada"
+Save-Screen "8-configuracoes-maximizada"
 
 # Tema claro (Ctrl+T recria a janela com as cores novas).
 [System.Windows.Forms.SendKeys]::SendWait("^t")
 Start-Sleep -Milliseconds 1500
-foreach ($page in @(@{ Key = "1"; Name = "8-claro-controle" }, @{ Key = "3"; Name = "9-claro-luzes" }, @{ Key = "6"; Name = "10-claro-configuracoes" })) {
+foreach ($page in @(@{ Key = "1"; Name = "9-claro-controle" }, @{ Key = "4"; Name = "10-claro-vibracao" }, @{ Key = "7"; Name = "11-claro-configuracoes" })) {
     [void]$shell.AppActivate($process.Id)
     Start-Sleep -Milliseconds 400
     [System.Windows.Forms.SendKeys]::SendWait("^$($page.Key)")

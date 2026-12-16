@@ -18,7 +18,6 @@ internal sealed class EmulationPage : Page
     private readonly Button _vigemInstall;
     private readonly FlatSlider _leftDeadzone;
     private readonly FlatSlider _rightDeadzone;
-    private readonly FlatSlider _rumble;
     private readonly CheckBox _mapMute;
     private readonly Label _hidHideStatus;
     private readonly CheckBox _hide;
@@ -46,17 +45,14 @@ internal sealed class EmulationPage : Page
             Reload();
         };
 
-        var sticks = AddCard("Analógicos e vibração", "A zona morta ignora pequenos movimentos do analógico parado (drift).");
+        var sticks = AddCard("Analógicos", "A zona morta ignora pequenos movimentos do analógico parado (drift). A vibração fica na seção Vibração.");
         _leftDeadzone = new FlatSlider { Text = "Zona morta esquerda", Minimum = 0, Maximum = 50, Step = 1, Width = 280, Format = v => $"{v:0}%" };
         _rightDeadzone = new FlatSlider { Text = "Zona morta direita", Minimum = 0, Maximum = 50, Step = 1, Width = 280, Format = v => $"{v:0}%" };
-        _rumble = new FlatSlider { Text = "Intensidade da vibração", Minimum = 0, Maximum = 100, Step = 5, Width = 280, Format = v => $"{v:0}%" };
         sticks.AddRow(_leftDeadzone, _rightDeadzone);
-        sticks.AddRow(_rumble);
         _mapMute = sticks.Add(Theme.CheckBox("Usar o botão de microfone como botão extra (Guide no Xbox, touchpad no DS4)"));
 
         _leftDeadzone.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { LeftDeadzone = _leftDeadzone.Value / 100 });
         _rightDeadzone.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { RightDeadzone = _rightDeadzone.Value / 100 });
-        _rumble.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { RumbleIntensity = (int)_rumble.Value });
         _mapMute.CheckedChanged += (_, _) =>
         {
             if (!Loading)
@@ -117,7 +113,6 @@ internal sealed class EmulationPage : Page
 
         _leftDeadzone.SetValueSilently(profile.LeftDeadzone * 100);
         _rightDeadzone.SetValueSilently(profile.RightDeadzone * 100);
-        _rumble.SetValueSilently(profile.RumbleIntensity);
         _mapMute.Checked = profile.MapMuteButton;
 
         bool hidHide = HidHide.IsInstalled;

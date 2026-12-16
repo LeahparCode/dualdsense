@@ -33,6 +33,8 @@ public sealed class OutputComposer
 
     private byte _gameRumbleLeft;
     private byte _gameRumbleRight;
+    private byte _audioRumbleLeft;
+    private byte _audioRumbleRight;
     private MicLedMode? _micOverride;
 
     /// <summary>Disparado quando o resultado pode ter mudado.</summary>
@@ -137,6 +139,28 @@ public sealed class OutputComposer
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Vibração gerada pelo som do PC (0-255 em cada motor). Pequenas variações são ignoradas para não
+    /// encher o controle de relatórios iguais.
+    /// </summary>
+    public void SetAudioRumble(byte left, byte right)
+    {
+        lock (_gate)
+        {
+            bool silentNow = left == 0 && right == 0;
+            bool wasSilent = _audioRumbleLeft == 0 && _audioRumbleRight == 0;
+            if (silentNow == wasSilent && Math.Abs(_audioRumbleLeft - left) < 4 && Math.Abs(_audioRumbleRight - right) < 4)
+            {
+                return;
+            }
+
+            _audioRumbleLeft = left;
+            _audioRumbleRight = right;
+        }
+
+        Changed?.Invoke();
+    }
+
     public void SetTestRumble(byte left, byte right)
     {
         lock (_gate)
@@ -214,8 +238,8 @@ public sealed class OutputComposer
             Rgb light = _gameLight ?? profile.LightColorAt(Clock(), _batteryPercent);
 
             double rumbleScale = Math.Clamp(profile.RumbleIntensity, 0, 100) / 100.0;
-            byte rumbleLeft = Math.Max(_testRumbleLeft, Scale(_gameRumbleLeft, rumbleScale));
-            byte rumbleRight = Math.Max(_testRumbleRight, Scale(_gameRumbleRight, rumbleScale));
+            byte rumbleLeft = Math.Max(Math.Max(_testRumbleLeft, Scale(_gameRumbleLeft, rumbleScale)), _audioRumbleLeft);
+            byte rumbleRight = Math.Max(Math.Max(_testRumbleRight, Scale(_gameRumbleRight, rumbleScale)), _audioRumbleRight);
 
             return new OutputState
             {

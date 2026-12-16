@@ -60,6 +60,18 @@ public sealed record Profile
     /// <summary>Repassa o botão de microfone ao controle virtual.</summary>
     public bool MapMuteButton { get; set; }
 
+    /// <summary>Gera vibração a partir do som do PC (háptica no DualSense por USB, motores nos outros casos).</summary>
+    public bool AudioHaptics { get; set; }
+
+    /// <summary>Intensidade da vibração pelo som, de 10 a 200 %.</summary>
+    public int AudioHapticsIntensity { get; set; } = 100;
+
+    /// <summary>Só o som abaixo desta frequência (Hz) vira vibração: valores baixos = só explosões e graves.</summary>
+    public int AudioHapticsCutoff { get; set; } = 180;
+
+    /// <summary>Volume do som repassado ao alto-falante do DualSense por USB (0 = desligado).</summary>
+    public int ControllerSpeakerVolume { get; set; }
+
     public EmulationOptions ToEmulationOptions(byte leftThreshold = 0, byte rightThreshold = 0) => new()
     {
         LeftDeadzone = Math.Clamp(LeftDeadzone, 0, 0.5),
@@ -170,6 +182,9 @@ public sealed record AppSettings
         LeftDeadzone = double.IsFinite(p.LeftDeadzone) ? Math.Clamp(p.LeftDeadzone, 0, 0.5) : defaults.LeftDeadzone,
         RightDeadzone = double.IsFinite(p.RightDeadzone) ? Math.Clamp(p.RightDeadzone, 0, 0.5) : defaults.RightDeadzone,
         RumbleIntensity = Math.Clamp(p.RumbleIntensity, 0, 100),
+        AudioHapticsIntensity = Math.Clamp(p.AudioHapticsIntensity, 10, 200),
+        AudioHapticsCutoff = Math.Clamp(p.AudioHapticsCutoff, 40, 800),
+        ControllerSpeakerVolume = Math.Clamp(p.ControllerSpeakerVolume, 0, 100),
         LightColor2 = ColorUtil.TryParseHex(p.LightColor2, out var color2) ? color2.ToHex() : defaults.LightColor2,
         LightEffect = p.LightShowsBattery && p.LightEffect == LightEffect.Static
             ? LightEffect.Battery

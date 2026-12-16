@@ -8,6 +8,7 @@ internal enum Glyph
     Controller,
     Triggers,
     Lights,
+    Vibration,
     Emulation,
     Games,
     Settings,
@@ -58,6 +59,17 @@ internal static class Glyphs
                     float cx = 10, cy = 10;
                     g.DrawLine(pen, cx + (float)Math.Cos(a) * 5.7f, cy + (float)Math.Sin(a) * 5.7f,
                         cx + (float)Math.Cos(a) * 7.8f, cy + (float)Math.Sin(a) * 7.8f);
+                }
+
+                break;
+
+            case Glyph.Vibration:
+                // Onda sonora: barras de alturas diferentes, como um equalizador.
+                float[] heights = [5f, 10f, 15f, 9f, 4f];
+                for (int i = 0; i < heights.Length; i++)
+                {
+                    float x = 3.2f + i * 3.4f;
+                    g.DrawLine(pen, x, 10 - heights[i] / 2, x, 10 + heights[i] / 2);
                 }
 
                 break;
