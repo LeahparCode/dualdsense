@@ -33,7 +33,7 @@ internal sealed class VibrationPage : Page
         audio.Add(Theme.Paragraph("Com \"Graves até\" baixo, só impactos fortes vibram; mais alto, vozes e música também entram.", audio.ContentWidth));
         _meter = audio.Add(new LevelMeter { Width = audio.ContentWidth });
 
-        _speaker = new FlatSlider { Text = "Som no alto-falante do DualSense (USB)", Minimum = 0, Maximum = 100, Step = 5, Width = 280, Format = v => v <= 0 ? "Desligado" : $"{v:0}%" };
+        _speaker = new FlatSlider { Text = "Som também no alto-falante do DualSense (USB)", Minimum = 0, Maximum = 100, Step = 5, Width = 576, Format = v => v <= 0 ? "Desligado" : $"{v:0}%" };
         audio.AddRow(_speaker);
 
         var games = AddCard("Vibração dos jogos", "A vibração que os próprios jogos pedem ao controle virtual (Xbox 360 ou DualShock 4).");
