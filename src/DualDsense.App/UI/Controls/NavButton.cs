@@ -2,22 +2,24 @@ using System.Drawing.Drawing2D;
 
 namespace DualDsense.App.UI.Controls;
 
-/// <summary>Item da barra lateral.</summary>
+/// <summary>Item da barra lateral: ícone e nome; o selecionado ganha uma pílula com o degradê de destaque.</summary>
 internal sealed class NavButton : Button
 {
+    private readonly Glyph _glyph;
     private bool _selected;
     private bool _hover;
 
-    public NavButton(string text)
+    public NavButton(string text, Glyph glyph)
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        _glyph = glyph;
         Text = text;
         Font = Theme.Body;
-        Height = 38;
+        Height = 40;
         Width = 176;
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
-        Margin = new Padding(0, 1, 0, 1);
+        Margin = new Padding(0, 2, 0, 2);
         Cursor = Cursors.Hand;
         AccessibleRole = AccessibleRole.PageTab;
     }
@@ -53,27 +55,33 @@ internal sealed class NavButton : Button
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Theme.Sidebar);
 
-        if (_selected || _hover)
+        var pill = new RectangleF(2, 2, Width - 4, Height - 4);
+        if (_selected)
         {
-            using var path = Theme.RoundedRect(new RectangleF(4, 2, Width - 8, Height - 4), 8);
-            using var brush = new SolidBrush(_selected ? Theme.SurfaceHover : Theme.Surface);
+            using var path = Theme.RoundedRect(pill, 11);
+            using var brush = Theme.AccentBrush(pill, 0);
+            g.FillPath(brush, path);
+        }
+        else if (_hover)
+        {
+            using var path = Theme.RoundedRect(pill, 11);
+            using var brush = new SolidBrush(Theme.SurfaceHover);
             g.FillPath(brush, path);
         }
 
-        if (_selected)
-        {
-            using var accent = new SolidBrush(Theme.Accent);
-            g.FillRectangle(accent, 4, 10, 3, Height - 20);
-        }
+        var color = _selected ? Theme.OnAccent : _hover ? Theme.Text : Theme.SubText;
+        float icon = Height * 0.45f;
+        Glyphs.Draw(g, _glyph, new RectangleF(16, (Height - icon) / 2, icon, icon), color);
 
-        var textRect = new Rectangle(20, 0, Width - 24, Height);
-        TextRenderer.DrawText(g, Text, _selected ? Theme.BodyBold : Theme.Body, textRect,
-            _selected ? Theme.Text : Theme.SubText, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+        int textX = (int)(16 + icon + 12);
+        TextRenderer.DrawText(g, Text, _selected ? Theme.BodyBold : Theme.Body, new Rectangle(textX, 0, Width - textX - 4, Height),
+            color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPrefix);
 
         if (Focused && ShowFocusCues)
         {
-            using var pen = new Pen(Theme.Accent) { DashStyle = DashStyle.Dot };
-            g.DrawRectangle(pen, 6, 4, Width - 13, Height - 9);
+            using var ring = Theme.RoundedRect(RectangleF.Inflate(pill, -2.5f, -2.5f), 9);
+            using var pen = new Pen(_selected ? Theme.OnAccent : Theme.Accent, 1.5f) { DashStyle = DashStyle.Dot };
+            g.DrawPath(pen, ring);
         }
     }
 }

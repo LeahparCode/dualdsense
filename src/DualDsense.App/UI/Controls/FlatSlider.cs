@@ -94,7 +94,7 @@ internal sealed class FlatSlider : Control
     private string FormatValue() =>
         Format?.Invoke(_value) ?? _value.ToString(Step < 1 ? "0.0" : "0", CultureInfo.CurrentCulture);
 
-    private RectangleF TrackRect => new(8, TrackTop, Math.Max(1, Width - 16), 4);
+    private RectangleF TrackRect => new(10, TrackTop, Math.Max(1, Width - 20), 6);
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -110,30 +110,48 @@ internal sealed class FlatSlider : Control
         double range = _maximum - _minimum;
         float t = range <= 0 ? 0 : (float)((_value - _minimum) / range);
         float x = track.X + track.Width * t;
+        float radius = track.Height / 2;
 
-        using (var trackPath = Theme.RoundedRect(track, 2))
-        using (var trackBrush = new SolidBrush(Theme.Border))
+        using (var trackPath = Theme.RoundedRect(track, radius))
+        using (var trackBrush = new SolidBrush(Theme.IsDark ? Theme.Raised : Theme.Border))
         {
             g.FillPath(trackBrush, trackPath);
         }
 
-        var filled = new RectangleF(track.X, track.Y, Math.Max(0.5f, x - track.X), track.Height);
-        using (var fillPath = Theme.RoundedRect(filled, 2))
-        using (var fillBrush = new SolidBrush(Enabled ? Theme.Accent : Theme.SubText))
+        if (x - track.X >= 1)
         {
-            g.FillPath(fillBrush, fillPath);
+            var filled = new RectangleF(track.X, track.Y, x - track.X, track.Height);
+            using var fillPath = Theme.RoundedRect(filled, radius);
+            if (Enabled)
+            {
+                using var fillBrush = Theme.AccentBrush(new RectangleF(track.X, track.Y, track.Width, track.Height), 0);
+                g.FillPath(fillBrush, fillPath);
+            }
+            else
+            {
+                using var fillBrush = new SolidBrush(Theme.SubText);
+                g.FillPath(fillBrush, fillPath);
+            }
         }
 
-        float knob = Focused ? 16 : 14;
-        using (var knobBrush = new SolidBrush(Enabled ? Theme.Text : Theme.SubText))
+        float knob = Focused || _dragging ? 18 : 16;
+        var knobRect = new RectangleF(x - knob / 2, track.Y + track.Height / 2 - knob / 2, knob, knob);
+        using (var halo = new SolidBrush(Color.FromArgb(Theme.IsDark ? 70 : 40, Enabled ? Theme.Accent : Theme.SubText)))
         {
-            g.FillEllipse(knobBrush, x - knob / 2, track.Y + track.Height / 2 - knob / 2, knob, knob);
+            g.FillEllipse(halo, RectangleF.Inflate(knobRect, 3, 3));
+        }
+
+        using (var knobBrush = new SolidBrush(Enabled ? Color.White : Theme.SubText))
+        using (var knobPen = new Pen(Enabled ? Theme.Accent : Theme.Border, 2))
+        {
+            g.FillEllipse(knobBrush, knobRect);
+            g.DrawEllipse(knobPen, knobRect);
         }
 
         if (Focused && ShowFocusCues)
         {
-            using var pen = new Pen(Theme.Accent, 2);
-            g.DrawEllipse(pen, x - knob / 2 - 2, track.Y + track.Height / 2 - knob / 2 - 2, knob + 4, knob + 4);
+            using var pen = new Pen(Theme.Accent, 1.5f) { DashStyle = DashStyle.Dot };
+            g.DrawEllipse(pen, RectangleF.Inflate(knobRect, 5, 5));
         }
     }
 

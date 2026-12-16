@@ -14,6 +14,7 @@ internal sealed class MainForm : Form
     private readonly AppController _app;
     private readonly Panel _content;
     private readonly Label _pageTitle;
+    private readonly Label _pageSubtitle;
     private readonly ComboBox _profiles;
     private readonly Label _sidebarStatus;
     private readonly Label _sidebarBattery;
@@ -39,39 +40,65 @@ internal sealed class MainForm : Form
         KeyPreview = true;
 
         // ----- Barra lateral -----
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 200, BackColor = Theme.Sidebar, Padding = new Padding(12, 18, 12, 14) };
+        var sidebar = new SidebarPanel { Dock = DockStyle.Left, Width = 200, BackColor = Theme.Sidebar, Padding = new Padding(12, 18, 12, 14) };
+        var logo = new PictureBox
+        {
+            Image = new Icon(IconFactory.AppIcon, 32, 32).ToBitmap(),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Size = new Size(30, 30),
+            Location = new Point(18, 20),
+            BackColor = Color.Transparent,
+            AccessibleRole = AccessibleRole.Graphic,
+            AccessibleName = "Ícone do DualDsense",
+        };
         var brand = Theme.Label("DualDsense", Theme.Brand);
-        brand.Location = new Point(18, 18);
+        brand.Location = new Point(54, 20);
         var tagline = Theme.Label("DualSense e DualShock 4 no PC", Theme.Small, Theme.SubText);
-        tagline.Location = new Point(19, 48);
+        tagline.Location = new Point(19, 58);
 
         var navStack = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            Location = new Point(12, 84),
-            Size = new Size(180, 300),
+            Location = new Point(12, 90),
+            Size = new Size(180, 290),
             BackColor = Theme.Sidebar,
             AccessibleRole = AccessibleRole.PageTabList,
             AccessibleName = "Seções",
         };
 
-        AddNav(navStack, "Controle", () => new ControllerPage(_app));
-        AddNav(navStack, "Gatilhos", () => new TriggersPage(_app));
-        AddNav(navStack, "Luzes", () => new LightsPage(_app));
-        AddNav(navStack, "Emulação", () => new EmulationPage(_app));
-        AddNav(navStack, "Jogos e mods", () => new GamesPage(_app));
-        AddNav(navStack, "Configurações", () => new SettingsPage(_app));
+        AddNav(navStack, "Controle", Glyph.Controller, () => new ControllerPage(_app));
+        AddNav(navStack, "Gatilhos", Glyph.Triggers, () => new TriggersPage(_app));
+        AddNav(navStack, "Luzes", Glyph.Lights, () => new LightsPage(_app));
+        AddNav(navStack, "Emulação", Glyph.Emulation, () => new EmulationPage(_app));
+        AddNav(navStack, "Jogos e mods", Glyph.Games, () => new GamesPage(_app));
+        AddNav(navStack, "Configurações", Glyph.Settings, () => new SettingsPage(_app));
 
+        // Cartão do controle no pé da barra lateral.
+        var statusCard = new Card(width: 176)
+        {
+            BackColor = Theme.Sidebar,
+            Padding = new Padding(12, 10, 12, 10),
+            Margin = new Padding(0, 0, 0, 10),
+        };
+        statusCard.Body.MinimumSize = statusCard.Body.MaximumSize = new Size(176 - 24, 0);
+        statusCard.Body.Location = new Point(12, 10);
         _sidebarStatus = Theme.Label(string.Empty, Theme.Small, Theme.SubText);
-        _sidebarStatus.MaximumSize = new Size(170, 0);
+        _sidebarStatus.MaximumSize = new Size(150, 0);
         _sidebarBattery = Theme.Label(string.Empty, Theme.BodyBold);
-        _sidebarBatteryIcon = new BatteryIndicator(compact: true) { Width = 170, Visible = false };
+        _sidebarBattery.MaximumSize = new Size(150, 0);
+        _sidebarBatteryIcon = new BatteryIndicator(compact: true) { Width = 150, Visible = false };
+        statusCard.Add(_sidebarBattery);
+        statusCard.Add(_sidebarStatus);
+        statusCard.Add(_sidebarBatteryIcon);
 
         // Troca de tema (claro/escuro): a janela é recriada com as cores novas.
-        var themeButton = Theme.Button(Theme.IsDark ? "Tema claro" : "Tema escuro");
+        var themeButton = (PillButton)Theme.Button(Theme.IsDark ? "Tema claro" : "Tema escuro");
+        themeButton.Glyph = Theme.IsDark ? Glyph.Sun : Glyph.Moon;
         themeButton.AccessibleName = Theme.IsDark ? "Mudar para o tema claro" : "Mudar para o tema escuro";
-        themeButton.Margin = new Padding(0, 0, 0, 14);
+        themeButton.AutoSize = false;
+        themeButton.Size = new Size(176, 34);
+        themeButton.Margin = new Padding(0, 0, 0, 12);
         themeButton.Click += (_, _) => ToggleTheme();
 
         var statusBox = new FlowLayoutPanel
@@ -81,22 +108,23 @@ internal sealed class MainForm : Form
             WrapContents = false,
             AutoSize = true,
             BackColor = Theme.Sidebar,
-            Padding = new Padding(6, 0, 0, 0),
+            Padding = new Padding(0, 0, 0, 0),
         };
+        statusBox.Controls.Add(statusCard);
         statusBox.Controls.Add(themeButton);
-        statusBox.Controls.Add(_sidebarBatteryIcon);
-        statusBox.Controls.Add(_sidebarBattery);
-        statusBox.Controls.Add(_sidebarStatus);
 
         sidebar.Controls.Add(statusBox);
         sidebar.Controls.Add(navStack);
         sidebar.Controls.Add(tagline);
         sidebar.Controls.Add(brand);
+        sidebar.Controls.Add(logo);
 
         // ----- Cabeçalho com perfil -----
-        var header = new Panel { Dock = DockStyle.Top, Height = 72, BackColor = Theme.Background, Padding = new Padding(28, 18, 20, 0) };
+        var header = new Panel { Dock = DockStyle.Top, Height = 88, BackColor = Theme.Background, Padding = new Padding(28, 20, 20, 0) };
         _pageTitle = Theme.Label(string.Empty, Theme.Title);
         _pageTitle.Location = new Point(26, 16);
+        _pageSubtitle = Theme.Label(string.Empty, Theme.Small, Theme.SubText);
+        _pageSubtitle.Location = new Point(29, 56);
 
         var profileBar = new FlowLayoutPanel
         {
@@ -105,7 +133,7 @@ internal sealed class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = Theme.Background,
-            Padding = new Padding(0, 4, 0, 0),
+            Padding = new Padding(0, 6, 0, 0),
         };
         var profileLabel = Theme.Label("Perfil", Theme.Small, Theme.SubText);
         profileLabel.Margin = new Padding(0, 10, 8, 0);
@@ -120,14 +148,15 @@ internal sealed class MainForm : Form
             // Botões quadrados da mesma altura da lista de perfis.
             small.AutoSize = false;
             small.Padding = Padding.Empty;
-            small.Size = new Size(_profiles.Height + 4, _profiles.Height + 4);
-            small.Margin = new Padding(0, 2, 6, 0);
+            small.Size = new Size(_profiles.Height + 6, _profiles.Height + 6);
+            small.Margin = new Padding(0, 1, 6, 0);
         }
 
         _profiles.Margin = new Padding(0, 4, 8, 0);
         profileBar.Controls.AddRange([profileLabel, _profiles, newProfile, profileMenuButton]);
         header.Controls.Add(profileBar);
         header.Controls.Add(_pageTitle);
+        header.Controls.Add(_pageSubtitle);
 
         var tips = new ToolTip();
         tips.SetToolTip(newProfile, "Novo perfil (cópia do atual)");
@@ -206,10 +235,10 @@ internal sealed class MainForm : Form
         }
     }
 
-    private void AddNav(FlowLayoutPanel stack, string text, Func<Page> factory)
+    private void AddNav(FlowLayoutPanel stack, string text, Glyph glyph, Func<Page> factory)
     {
         int index = _nav.Count;
-        var button = new NavButton(text);
+        var button = new NavButton(text, glyph);
         button.Click += (_, _) => Navigate(index);
         _nav.Add((button, factory));
         stack.Controls.Add(button);
@@ -217,6 +246,9 @@ internal sealed class MainForm : Form
 
     private void ToggleTheme() =>
         _app.UpdateSettings(s => s with { Theme = s.Theme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark });
+
+    /// <summary>Posição da seção Configurações no menu.</summary>
+    public const int SettingsPageIndex = 5;
 
     /// <summary>Seção aberta (para reabrir a mesma ao trocar de tema).</summary>
     public int CurrentPage => _pageIndex;
@@ -249,6 +281,7 @@ internal sealed class MainForm : Form
 
         _content.ResumeLayout();
         _pageTitle.Text = _page.Title;
+        _pageSubtitle.Text = _page.Subtitle;
         _page.Tick();
 
         // O foco fica no item do menu (como numa aba), e não no primeiro botão da página,
@@ -283,7 +316,7 @@ internal sealed class MainForm : Form
         {
             _sidebarBattery.Text = "Sem controle";
             _sidebarBattery.ForeColor = Theme.SubText;
-            _sidebarStatus.Text = "Aguardando conexão…";
+            _sidebarStatus.Text = "Conecte por cabo ou Bluetooth";
             _sidebarBatteryIcon.Visible = false;
             return;
         }
@@ -294,7 +327,7 @@ internal sealed class MainForm : Form
         _sidebarBatteryIcon.SetLevel(state.BatteryPercent, state.BatteryStatus);
         _sidebarBattery.Text = c.Device.ProductName;
         _sidebarBattery.ForeColor = Theme.Text;
-        _sidebarStatus.Text = (c.Device.Connection == ConnectionType.Usb ? "USB" : "Bluetooth") +
+        _sidebarStatus.Text = $"Controle {c.PlayerSlot} · " + (c.Device.Connection == ConnectionType.Usb ? "USB" : "Bluetooth") +
                               (controllers.Count > 1 ? $" · +{controllers.Count - 1}" : string.Empty);
     }
 
@@ -341,5 +374,21 @@ internal sealed class MainForm : Form
         }
 
         base.Dispose(disposing);
+    }
+}
+
+/// <summary>Barra lateral com uma linha fina separando-a do conteúdo.</summary>
+internal sealed class SidebarPanel : Panel
+{
+    public SidebarPanel()
+    {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        using var pen = new Pen(Theme.Border);
+        e.Graphics.DrawLine(pen, Width - 1, 0, Width - 1, Height);
     }
 }

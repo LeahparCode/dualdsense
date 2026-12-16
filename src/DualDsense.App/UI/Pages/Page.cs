@@ -12,10 +12,11 @@ internal abstract class Page : UserControl
 
     private readonly FlowLayoutPanel _stack;
 
-    protected Page(AppController app, string title)
+    protected Page(AppController app, string title, string subtitle)
     {
         App = app;
         Title = title;
+        Subtitle = subtitle;
         Dock = DockStyle.Fill;
         BackColor = Theme.Background;
         AutoScroll = true;
@@ -39,6 +40,9 @@ internal abstract class Page : UserControl
     protected AppController App { get; }
 
     public string Title { get; }
+
+    /// <summary>Frase curta sob o título, dizendo para que serve a seção.</summary>
+    public string Subtitle { get; }
 
     /// <summary>Verdadeiro enquanto os controles são preenchidos a partir das configurações.</summary>
     protected bool Loading { get; private set; }
@@ -86,6 +90,7 @@ internal abstract class Page : UserControl
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        Theme.ThemeScrollBars(this);
         Reload();
         // Toda seção abre do topo.
         BeginInvoke(() => AutoScrollPosition = Point.Empty);

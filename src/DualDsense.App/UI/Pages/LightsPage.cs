@@ -38,7 +38,7 @@ internal sealed class LightsPage : Page
     private readonly ComboBox _mic;
 
     public LightsPage(AppController app)
-        : base(app, "Luzes")
+        : base(app, "Luzes", "Barra de luz, efeitos e LEDs do jogador")
     {
         var bar = AddCard("Barra de luz", "Escolha a cor e um efeito. A prévia abaixo mostra exatamente o que o controle vai fazer.");
         _preview = bar.Add(new LightPreview { Width = bar.ContentWidth, Height = 34 });

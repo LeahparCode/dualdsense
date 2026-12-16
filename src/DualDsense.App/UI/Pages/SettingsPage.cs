@@ -14,10 +14,15 @@ internal sealed class SettingsPage : Page
     private readonly NumericUpDown _lowBattery;
     private readonly CheckBox _micButton;
     private readonly CheckBox _connectToast;
+    private readonly CheckBox _autoUpdate;
+    private readonly Label _updateStatus;
+    private readonly Button _checkUpdate;
+    private readonly Button _installUpdate;
+    private readonly LinkLabel _releaseNotes;
     private readonly Image? _logo;
 
     public SettingsPage(AppController app)
-        : base(app, "Configurações")
+        : base(app, "Configurações", "Inicialização, avisos, atualizações e créditos")
     {
         var general = AddCard("Geral");
         _startup = general.Add(Theme.CheckBox("Iniciar com o Windows"));
@@ -45,6 +50,34 @@ internal sealed class SettingsPage : Page
 
         var mic = AddCard("Microfone");
         _micButton = mic.Add(Theme.CheckBox("O botão de microfone do controle liga e desliga o microfone do Windows"));
+
+        var updates = AddCard("Atualizações",
+            "O DualDsense baixa a versão nova, confere se o arquivo é o mesmo publicado pela Leahpar Code e reabre já atualizado. " +
+            "Suas configurações e perfis continuam iguais.");
+        _autoUpdate = updates.Add(Theme.CheckBox("Procurar atualizações automaticamente"));
+        _updateStatus = updates.Add(Theme.Label(string.Empty, Theme.Small, Theme.SubText));
+        _updateStatus.MaximumSize = new Size(updates.ContentWidth, 0);
+        _checkUpdate = Theme.Button("Procurar agora");
+        _installUpdate = Theme.Button("Atualizar agora", primary: true);
+        _releaseNotes = new LinkLabel
+        {
+            Text = "Ver novidades",
+            Font = Theme.Small,
+            AutoSize = true,
+            LinkColor = Theme.AccentHover,
+            ActiveLinkColor = Theme.Text,
+            VisitedLinkColor = Theme.AccentHover,
+            BackColor = Color.Transparent,
+            Margin = new Padding(4, 12, 0, 0),
+        };
+        updates.AddRow(_installUpdate, _checkUpdate, _releaseNotes);
+        _checkUpdate.Click += (_, _) => _ = App.Updates.CheckAsync(automatic: false);
+        _installUpdate.Click += (_, _) => _ = App.Updates.InstallAsync();
+        _releaseNotes.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo(
+            App.Updates.Release?.PageUrl is { Length: > 0 } url ? url : App.Updates.ReleasesPage) { UseShellExecute = true });
+        _autoUpdate.CheckedChanged += (_, _) => Update(s => s with { CheckForUpdates = _autoUpdate.Checked });
+        App.Updates.Changed += ShowUpdateState;
+        ShowUpdateState();
 
         var files = AddCard("Arquivos");
         var openFolder = Theme.Button("Abrir pasta de configurações");
@@ -147,10 +180,33 @@ internal sealed class SettingsPage : Page
     {
         if (disposing)
         {
+            App.Updates.Changed -= ShowUpdateState;
             _logo?.Dispose();
         }
 
         base.Dispose(disposing);
+    }
+
+    private void ShowUpdateState()
+    {
+        var updater = App.Updates;
+        string edition = Updates.Updater.IsFullEdition ? "edição completa" : "edição leve";
+        _updateStatus.Text = updater.Message.Length > 0
+            ? updater.Message
+            : $"Versão instalada: v{Updates.Updater.CurrentVersion.ToString(3)} ({edition}).";
+        _updateStatus.ForeColor = updater.State switch
+        {
+            Updates.UpdateState.Available => Theme.Good,
+            Updates.UpdateState.Failed => Theme.Warn,
+            _ => Theme.SubText,
+        };
+
+        bool hasRelease = updater.Release is not null;
+        _installUpdate.Visible = hasRelease;
+        _installUpdate.Enabled = hasRelease && !updater.Busy;
+        _installUpdate.Text = updater.Release is { } r ? $"Atualizar para a v{r.Version.ToString(3)}" : "Atualizar agora";
+        _releaseNotes.Visible = hasRelease;
+        _checkUpdate.Enabled = !updater.Busy;
     }
 
     private void Update(Func<AppSettings, AppSettings> change)
@@ -169,6 +225,7 @@ internal sealed class SettingsPage : Page
         _closeToTray.Checked = s.CloseToTray;
         _micButton.Checked = s.MuteButtonControlsWindowsMic;
         _connectToast.Checked = s.ShowConnectToast;
+        _autoUpdate.Checked = s.CheckForUpdates;
         _idle.Value = Math.Clamp(s.IdleDisconnectMinutes, 0, 240);
         _lowBattery.Value = Math.Clamp(s.LowBatteryWarning, 0, 50);
     }

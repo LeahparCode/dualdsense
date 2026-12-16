@@ -12,7 +12,7 @@ internal sealed class TriggersPage : Page
     private readonly TriggerEditor _right;
 
     public TriggersPage(AppController app)
-        : base(app, "Gatilhos")
+        : base(app, "Gatilhos", "Efeitos adaptativos do L2 e do R2")
     {
         _gameBanner = AddCard("Um jogo está controlando os gatilhos",
             "Enquanto o jogo mandar comandos, ele tem prioridade sobre o seu perfil. Você pode devolver o controle ao perfil a qualquer momento.");

@@ -29,7 +29,7 @@ internal sealed class ControllerPage : Page
     private readonly Button _bluetooth;
 
     public ControllerPage(AppController app)
-        : base(app, "Controle")
+        : base(app, "Controle", "Estado, bateria e teste ao vivo dos botões")
     {
         var status = AddCard();
         _name = status.Add(Theme.Label("Nenhum controle conectado", Theme.Heading));

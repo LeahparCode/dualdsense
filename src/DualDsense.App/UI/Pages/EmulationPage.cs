@@ -25,7 +25,7 @@ internal sealed class EmulationPage : Page
     private readonly Button _hidHideInstall;
 
     public EmulationPage(AppController app)
-        : base(app, "Emulação")
+        : base(app, "Emulação", "Como os jogos enxergam o seu controle")
     {
         var mode = AddCard("Controle virtual", "Como os jogos vão enxergar o seu controle. Gatilhos adaptativos (DualSense) e luzes funcionam em todos os modos.");
         _xbox = mode.Add(Theme.Radio("Xbox 360 — funciona com quase todos os jogos de PC"));

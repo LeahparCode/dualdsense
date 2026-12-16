@@ -76,10 +76,14 @@ internal sealed class Card : Panel
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using var path = Theme.RoundedRect(rect, 10);
+        using var path = Theme.RoundedRect(rect, 14);
         using var fill = new SolidBrush(Theme.Surface);
-        using var border = new Pen(Theme.Border);
         e.Graphics.FillPath(fill, path);
-        e.Graphics.DrawPath(border, path);
+
+        // Borda com um leve brilho no topo, que some para baixo: dá volume sem pesar.
+        var top = Theme.IsDark ? Theme.Shade(Theme.Border, 0.14f) : Theme.Border;
+        using var border = new LinearGradientBrush(new RectangleF(0, 0, Width, Math.Max(2, Height)), top, Theme.Border, LinearGradientMode.Vertical);
+        using var pen = new Pen(border);
+        e.Graphics.DrawPath(pen, path);
     }
 }

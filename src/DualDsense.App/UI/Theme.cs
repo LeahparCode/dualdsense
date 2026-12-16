@@ -3,25 +3,27 @@ using System.Runtime.InteropServices;
 
 namespace DualDsense.App.UI;
 
-/// <summary>Cores, fontes e utilitários de desenho do DualDsense (tema escuro único).</summary>
+/// <summary>Cores, fontes e utilitários de desenho do DualDsense (temas escuro e claro).</summary>
 internal static partial class Theme
 {
     private sealed record Palette(
         bool IsDark, Color Background, Color Sidebar, Color Surface, Color SurfaceHover, Color Border,
-        Color Text, Color SubText, Color Accent, Color AccentHover, Color Good, Color Warn, Color Bad,
+        Color Raised, Color Text, Color SubText, Color Accent, Color AccentHover, Color Accent2, Color Good, Color Warn, Color Bad,
         Color ControllerBody, Color ControllerPlate);
 
     private static readonly Palette DarkPalette = new(
         IsDark: true,
-        Background: Color.FromArgb(14, 16, 21),
-        Sidebar: Color.FromArgb(19, 22, 29),
-        Surface: Color.FromArgb(25, 29, 38),
-        SurfaceHover: Color.FromArgb(33, 38, 50),
-        Border: Color.FromArgb(42, 48, 62),
-        Text: Color.FromArgb(234, 238, 247),
-        SubText: Color.FromArgb(150, 158, 178),
-        Accent: Color.FromArgb(47, 107, 255),
-        AccentHover: Color.FromArgb(78, 130, 255),
+        Background: Color.FromArgb(11, 12, 17),
+        Sidebar: Color.FromArgb(16, 18, 25),
+        Surface: Color.FromArgb(21, 24, 33),
+        SurfaceHover: Color.FromArgb(29, 33, 45),
+        Border: Color.FromArgb(39, 44, 59),
+        Raised: Color.FromArgb(38, 43, 58),
+        Text: Color.FromArgb(237, 240, 248),
+        SubText: Color.FromArgb(146, 153, 174),
+        Accent: Color.FromArgb(76, 122, 255),
+        AccentHover: Color.FromArgb(104, 145, 255),
+        Accent2: Color.FromArgb(160, 110, 255),
         Good: Color.FromArgb(61, 214, 140),
         Warn: Color.FromArgb(245, 185, 66),
         Bad: Color.FromArgb(255, 92, 92),
@@ -30,15 +32,17 @@ internal static partial class Theme
 
     private static readonly Palette LightPalette = new(
         IsDark: false,
-        Background: Color.FromArgb(244, 246, 250),
-        Sidebar: Color.FromArgb(234, 237, 243),
+        Background: Color.FromArgb(243, 244, 249),
+        Sidebar: Color.FromArgb(252, 252, 254),
         Surface: Color.FromArgb(255, 255, 255),
-        SurfaceHover: Color.FromArgb(238, 241, 247),
-        Border: Color.FromArgb(214, 219, 229),
-        Text: Color.FromArgb(20, 24, 33),
-        SubText: Color.FromArgb(92, 100, 117),
-        Accent: Color.FromArgb(47, 107, 255),
-        AccentHover: Color.FromArgb(28, 86, 230),
+        SurfaceHover: Color.FromArgb(242, 244, 249),
+        Border: Color.FromArgb(222, 226, 236),
+        Raised: Color.FromArgb(232, 236, 245),
+        Text: Color.FromArgb(19, 22, 31),
+        SubText: Color.FromArgb(96, 103, 121),
+        Accent: Color.FromArgb(62, 104, 245),
+        AccentHover: Color.FromArgb(40, 84, 230),
+        Accent2: Color.FromArgb(132, 84, 240),
         Good: Color.FromArgb(22, 150, 88),
         Warn: Color.FromArgb(183, 121, 31),
         Bad: Color.FromArgb(214, 54, 54),
@@ -56,6 +60,8 @@ internal static partial class Theme
     public static Color Sidebar => _palette.Sidebar;
     public static Color Surface => _palette.Surface;
     public static Color SurfaceHover => _palette.SurfaceHover;
+    public static Color Raised => _palette.Raised;
+    public static Color Accent2 => _palette.Accent2;
     public static Color Border => _palette.Border;
     public static Color Text => _palette.Text;
     public static Color SubText => _palette.SubText;
@@ -70,13 +76,53 @@ internal static partial class Theme
     /// <summary>Texto sobre fundo de destaque (botão principal).</summary>
     public static Color OnAccent => Color.White;
 
+    /// <summary>Degradê de destaque (azul → violeta). <paramref name="lighten"/> clareia (+) ou escurece (−).</summary>
+    public static LinearGradientBrush AccentBrush(RectangleF rect, float lighten)
+    {
+        if (rect.Width < 1 || rect.Height < 1)
+        {
+            rect = new RectangleF(rect.X, rect.Y, Math.Max(1, rect.Width), Math.Max(1, rect.Height));
+        }
+
+        return new LinearGradientBrush(rect, Shade(Accent, lighten), Shade(Accent2, lighten), LinearGradientMode.ForwardDiagonal);
+    }
+
+    public static Color Shade(Color color, float amount)
+    {
+        if (amount == 0)
+        {
+            return color;
+        }
+
+        int target = amount > 0 ? 255 : 0;
+        float t = Math.Abs(amount);
+        return Color.FromArgb(color.A,
+            (int)(color.R + (target - color.R) * t),
+            (int)(color.G + (target - color.G) * t),
+            (int)(color.B + (target - color.B) * t));
+    }
+
+    /// <summary>Cor sólida que aparece atrás do controle (sobe pelos pais transparentes).</summary>
+    public static Color BackColorBehind(Control control)
+    {
+        for (var c = control.Parent; c is not null; c = c.Parent)
+        {
+            if (c.BackColor.A == 255)
+            {
+                return c.BackColor;
+            }
+        }
+
+        return Background;
+    }
+
     private static readonly string FontFamilyName = PickFont("Segoe UI Variable Text", "Segoe UI");
     private static readonly string DisplayFamilyName = PickFont("Segoe UI Variable Display", "Segoe UI");
 
     public static readonly Font Body = new(FontFamilyName, 9.75f);
     public static readonly Font BodyBold = new(FontFamilyName, 9.75f, FontStyle.Bold);
     public static readonly Font Small = new(FontFamilyName, 8.75f);
-    public static readonly Font Title = new(DisplayFamilyName, 18f, FontStyle.Bold);
+    public static readonly Font Title = new(DisplayFamilyName, 19f, FontStyle.Bold);
     public static readonly Font Heading = new(DisplayFamilyName, 11.5f, FontStyle.Bold);
     public static readonly Font Brand = new(DisplayFamilyName, 15f, FontStyle.Bold);
     public static readonly Font Mono = new(PickFont("Cascadia Mono", "Consolas"), 9f);
@@ -104,51 +150,12 @@ internal static partial class Theme
         Margin = new Padding(0, 0, 0, 6),
     };
 
-    public static Button Button(string text, bool primary = false)
-    {
-        var button = new Button
-        {
-            Text = text,
-            Font = Body,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = primary ? Accent : Surface,
-            ForeColor = primary ? OnAccent : Text,
-            Cursor = Cursors.Hand,
-            Padding = new Padding(10, 4, 10, 4),
-            Margin = new Padding(0, 4, 8, 4),
-            UseVisualStyleBackColor = false,
-        };
-        button.FlatAppearance.BorderColor = primary ? Accent : Border;
-        button.FlatAppearance.MouseOverBackColor = primary ? AccentHover : SurfaceHover;
-        button.FlatAppearance.MouseDownBackColor = primary ? Accent : Border;
-        return button;
-    }
+    public static Button Button(string text, bool primary = false) => new Controls.PillButton(text, primary);
 
-    public static CheckBox CheckBox(string text) => new()
-    {
-        Text = text,
-        Font = Body,
-        ForeColor = Text,
-        AutoSize = true,
-        FlatStyle = FlatStyle.Standard,
-        BackColor = Color.Transparent,
-        Margin = new Padding(0, 4, 0, 4),
-        Cursor = Cursors.Hand,
-    };
+    /// <summary>Chave liga/desliga (é uma <see cref="System.Windows.Forms.CheckBox"/>).</summary>
+    public static CheckBox CheckBox(string text) => new Controls.ToggleSwitch(text);
 
-    public static RadioButton Radio(string text) => new()
-    {
-        Text = text,
-        Font = Body,
-        ForeColor = Text,
-        AutoSize = true,
-        FlatStyle = FlatStyle.Standard,
-        BackColor = Color.Transparent,
-        Margin = new Padding(0, 4, 0, 0),
-        Cursor = Cursors.Hand,
-    };
+    public static RadioButton Radio(string text) => new Controls.OptionButton(text);
 
     public static ComboBox Combo(int width = 220) => new()
     {
@@ -206,6 +213,15 @@ internal static partial class Theme
         _ = DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int));
     }
 
+    /// <summary>Barras de rolagem no tema atual (no tema escuro, as do Windows ficam escuras também).</summary>
+    public static void ThemeScrollBars(Control control)
+    {
+        if (IsDark && control.IsHandleCreated)
+        {
+            _ = SetWindowTheme(control.Handle, "DarkMode_Explorer", null);
+        }
+    }
+
     private static string PickFont(params string[] names)
     {
         using var installed = new System.Drawing.Text.InstalledFontCollection();
@@ -219,6 +235,9 @@ internal static partial class Theme
 
         return SystemFonts.MessageBoxFont?.FontFamily.Name ?? "Segoe UI";
     }
+
+    [LibraryImport("uxtheme.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int SetWindowTheme(IntPtr hwnd, string? appName, string? idList);
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

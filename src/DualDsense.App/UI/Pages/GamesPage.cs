@@ -14,7 +14,7 @@ internal sealed class GamesPage : Page
     private readonly Label _gameStatus;
 
     public GamesPage(AppController app)
-        : base(app, "Jogos e mods")
+        : base(app, "Jogos e mods", "Comandos enviados por jogos e mods compatíveis")
     {
         var status = AddCard("Agora");
         _gameStatus = status.Add(Theme.Label(string.Empty, Theme.BodyBold));
