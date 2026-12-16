@@ -96,10 +96,10 @@ internal sealed class LightsPage : Page
         _speed.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { LightSpeed = (int)_speed.Value });
         _brightness.ValueCommitted += (_, _) => App.UpdateActiveProfile(p => p with { LightBrightness = (int)_brightness.Value });
 
-        var leds = AddCard("LEDs (só DualSense)", "Os LEDs abaixo do touchpad indicam o número do jogador, como no PS5. O DualShock 4 não tem esses LEDs nem o de microfone; nele vale só a barra de luz.");
-        _player = Theme.Combo();
+        var leds = AddCard("LEDs (só DualSense)", "Os LEDs abaixo do touchpad indicam o número do jogador, como no PS5. No automático, cada controle mostra o próprio número (o mesmo do aviso de conexão). O DualShock 4 não tem esses LEDs nem o de microfone; nele vale só a barra de luz.");
+        _player = Theme.Combo(250);
         _player.AccessibleName = "LEDs de jogador";
-        _player.Items.AddRange(["Apagados", "Jogador 1", "Jogador 2", "Jogador 3", "Jogador 4", "Todos acesos"]);
+        _player.Items.AddRange(["Automático (número do controle)", "Apagados", "Jogador 1", "Jogador 2", "Jogador 3", "Jogador 4", "Todos acesos"]);
         _ledBrightness = Theme.Combo(140);
         _ledBrightness.AccessibleName = "Brilho dos LEDs";
         _ledBrightness.Items.AddRange(["Brilho alto", "Brilho médio", "Brilho baixo"]);
@@ -116,7 +116,7 @@ internal sealed class LightsPage : Page
         {
             if (!Loading)
             {
-                App.UpdateActiveProfile(p => p with { PlayerNumber = _player.SelectedIndex });
+                App.UpdateActiveProfile(p => p with { PlayerNumber = _player.SelectedIndex - 1 }); // 0 = automático (-1)
             }
         };
         _ledBrightness.SelectedIndexChanged += (_, _) =>
@@ -162,7 +162,7 @@ internal sealed class LightsPage : Page
         _speed.SetValueSilently(profile.LightSpeed);
         _brightness.SetValueSilently(profile.LightBrightness);
 
-        _player.SelectedIndex = Math.Clamp(profile.PlayerNumber, 0, 5);
+        _player.SelectedIndex = Math.Clamp(profile.PlayerNumber + 1, 0, 6);
         _ledBrightness.SelectedIndex = (int)profile.LedBrightness;
         _mic.SelectedIndex = (int)profile.MicLed;
     }

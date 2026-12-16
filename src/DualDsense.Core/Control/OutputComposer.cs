@@ -16,6 +16,7 @@ public sealed class OutputComposer
 
     private Profile _profile = new();
     private int _batteryPercent = -1;
+    private int _playerSlot = 1;
 
     // Camada do jogo: nulo = usa o perfil.
     private TriggerConfig? _gameLeft;
@@ -83,6 +84,22 @@ public sealed class OutputComposer
         lock (_gate)
         {
             _profile = profile;
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>Número do controle (1, 2, 3...), usado quando os LEDs de jogador estão no automático.</summary>
+    public void SetPlayerSlot(int slot)
+    {
+        lock (_gate)
+        {
+            if (_playerSlot == slot)
+            {
+                return;
+            }
+
+            _playerSlot = slot;
         }
 
         Changed?.Invoke();
@@ -207,7 +224,8 @@ public sealed class OutputComposer
                 LightRed = light.R,
                 LightGreen = light.G,
                 LightBlue = light.B,
-                PlayerLeds = _gamePlayerLeds ?? PlayerLedPatterns.ForPlayer(profile.PlayerNumber),
+                PlayerLeds = _gamePlayerLeds ?? PlayerLedPatterns.ForPlayer(
+                    profile.PlayerNumber == Profile.AutoPlayerNumber ? Math.Min(_playerSlot, 5) : profile.PlayerNumber),
                 PlayerLedBrightness = profile.LedBrightness,
                 MicLed = _micOverride ?? _gameMic ?? profile.MicLed,
                 RumbleLeft = rumbleLeft,

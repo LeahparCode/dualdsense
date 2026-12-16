@@ -37,7 +37,17 @@ public sealed class ControllerSession : IDisposable
     public DateTime ConnectedAt { get; } = DateTime.Now;
 
     /// <summary>Número do controle (1, 2, 3...), dado pelo <see cref="ControllerHub"/> ao conectar.</summary>
-    public int PlayerSlot { get; set; }
+    public int PlayerSlot
+    {
+        get => _playerSlot;
+        set
+        {
+            _playerSlot = value;
+            Composer.SetPlayerSlot(value); // LEDs de jogador no automático mostram este número
+        }
+    }
+
+    private int _playerSlot;
 
     /// <summary>Decide quando avisar "carregando" e "bateria fraca" para este controle.</summary>
     public BatteryAlerts BatteryAlerts { get; } = new();

@@ -41,7 +41,10 @@ public sealed record Profile
         LightEffects.Compute(LightEffect, PrimaryColor, SecondaryColor, LightSpeed, LightBrightness, batteryPercent, nowMs);
 
     /// <summary>Jogador 1 a 4, 5 = todos acesos, 0 = apagados.</summary>
-    public int PlayerNumber { get; set; } = 1;
+    public int PlayerNumber { get; set; } = AutoPlayerNumber;
+
+    /// <summary>Valor de <see cref="PlayerNumber"/> que faz os LEDs mostrarem o número do controle (1, 2, 3...).</summary>
+    public const int AutoPlayerNumber = -1;
     public LedBrightness LedBrightness { get; set; } = LedBrightness.High;
     public MicLedMode MicLed { get; set; } = MicLedMode.Off;
 
@@ -78,8 +81,8 @@ public sealed record AppSettings
 {
     public int SchemaVersion { get; set; } = CurrentSchema;
 
-    /// <summary>2: aviso de bateria fraca passou de 15% para 10%.</summary>
-    public const int CurrentSchema = 2;
+    /// <summary>2: aviso de bateria fraca passou de 15% para 10%. 3: LEDs de jogador automáticos por padrão.</summary>
+    public const int CurrentSchema = 3;
 
     /// <summary>Tema da interface.</summary>
     public AppTheme Theme { get; set; } = AppTheme.Dark;
@@ -126,7 +129,7 @@ public sealed record AppSettings
         var profiles = (Profiles ?? [])
             .Where(p => p is not null && !string.IsNullOrWhiteSpace(p.Name))
             .GroupBy(p => p.Name.Trim(), StringComparer.OrdinalIgnoreCase)
-            .Select(g => NormalizeProfile(g.First(), g.Key, defaults))
+            .Select(g => NormalizeProfile(g.First(), g.Key, defaults, SchemaVersion))
             .ToList();
 
         if (profiles.Count == 0)
@@ -150,13 +153,14 @@ public sealed record AppSettings
         };
     }
 
-    private static Profile NormalizeProfile(Profile p, string name, Profile defaults) => p with
+    private static Profile NormalizeProfile(Profile p, string name, Profile defaults, int schema) => p with
     {
         Name = name,
         LeftTrigger = NormalizeTrigger(p.LeftTrigger),
         RightTrigger = NormalizeTrigger(p.RightTrigger),
         LightColor = ColorUtil.TryParseHex(p.LightColor, out var color) ? color.ToHex() : defaults.LightColor,
-        PlayerNumber = Math.Clamp(p.PlayerNumber, 0, 5),
+        // "Jogador 1" era o padrão até o esquema 3: quem não mudou passa para o automático.
+        PlayerNumber = schema < 3 && p.PlayerNumber == 1 ? Profile.AutoPlayerNumber : Math.Clamp(p.PlayerNumber, Profile.AutoPlayerNumber, 5),
         LedBrightness = Enum.IsDefined(p.LedBrightness) ? p.LedBrightness : defaults.LedBrightness,
         MicLed = Enum.IsDefined(p.MicLed) ? p.MicLed : defaults.MicLed,
         Emulation = Enum.IsDefined(p.Emulation) ? p.Emulation : defaults.Emulation,

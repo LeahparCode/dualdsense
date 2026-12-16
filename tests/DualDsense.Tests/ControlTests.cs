@@ -41,6 +41,27 @@ public class ControlTests
     }
 
     [Fact]
+    public void Automatic_player_leds_follow_the_controller_number()
+    {
+        var composer = new OutputComposer();
+        composer.SetProfile(new Profile());
+        Assert.Equal(PlayerLedPatterns.Player1, composer.Compose().PlayerLeds);
+
+        composer.SetPlayerSlot(2);
+        Assert.Equal(PlayerLedPatterns.Player2, composer.Compose().PlayerLeds);
+        composer.SetPlayerSlot(4);
+        Assert.Equal(PlayerLedPatterns.Player4, composer.Compose().PlayerLeds);
+        composer.SetPlayerSlot(7);
+        Assert.Equal(PlayerLedPatterns.All, composer.Compose().PlayerLeds);
+
+        // Escolha fixa no perfil vale para todos; o jogo continua tendo prioridade.
+        composer.SetProfile(new Profile { PlayerNumber = 3 });
+        Assert.Equal(PlayerLedPatterns.Player3, composer.Compose().PlayerLeds);
+        composer.Apply(new PlayerLedCommand(0, PlayerLedPatterns.Off));
+        Assert.Equal(PlayerLedPatterns.Off, composer.Compose().PlayerLeds);
+    }
+
+    [Fact]
     public void Composer_scales_rumble_and_test_rumble_wins()
     {
         var composer = new OutputComposer();

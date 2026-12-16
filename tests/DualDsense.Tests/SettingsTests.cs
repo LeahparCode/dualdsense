@@ -121,6 +121,18 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Old_default_player_one_becomes_automatic()
+    {
+        var old = new AppSettings { SchemaVersion = 2, Profiles = [new Profile { PlayerNumber = 1 }, new Profile { Name = "B", PlayerNumber = 3 }] }.Normalize();
+        Assert.Equal(Profile.AutoPlayerNumber, old.Profiles[0].PlayerNumber);
+        Assert.Equal(3, old.Profiles[1].PlayerNumber);
+
+        var chosen = new AppSettings { Profiles = [new Profile { PlayerNumber = 1 }] }.Normalize();
+        Assert.Equal(1, chosen.GetActiveProfile().PlayerNumber);
+        Assert.Equal(Profile.AutoPlayerNumber, new AppSettings().Normalize().GetActiveProfile().PlayerNumber);
+    }
+
+    [Fact]
     public void Normalize_fixes_bad_values()
     {
         var settings = new AppSettings
