@@ -15,6 +15,8 @@ internal sealed class TrayContext : ApplicationContext
     private readonly ToolStripMenuItem _emulationMenu;
     private readonly ToolStripMenuItem _disconnectItem;
     private readonly ToolStripMenuItem _statusItem;
+    private readonly ToolStripMenuItem _updateItem;
+    private bool _balloonIsUpdate;
     private MainForm? _form;
     private Icon? _currentIcon;
     private string _iconKey = string.Empty;
@@ -29,6 +31,7 @@ internal sealed class TrayContext : ApplicationContext
         _profilesMenu = new ToolStripMenuItem("Perfil");
         _emulationMenu = new ToolStripMenuItem("Emulação");
         _disconnectItem = new ToolStripMenuItem("Desligar controle (Bluetooth)", null, (_, _) => DisconnectPrimary());
+        _updateItem = new ToolStripMenuItem("Atualizar o DualDsense", null, (_, _) => InstallUpdate()) { Visible = false, Font = Theme.BodyBold };
         _menu.Items.Add(new ToolStripMenuItem("Abrir o DualDsense", null, (_, _) => ShowWindow()) { Font = Theme.BodyBold });
         _menu.Items.Add(_statusItem);
         _menu.Items.Add(new ToolStripSeparator());
@@ -36,6 +39,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu.Items.Add(_emulationMenu);
         _menu.Items.Add(_disconnectItem);
         _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(_updateItem);
         _menu.Items.Add(new ToolStripMenuItem("Sair", null, (_, _) => ExitThread()));
         _menu.Opening += (_, _) => RebuildMenus();
 
@@ -74,9 +78,29 @@ internal sealed class TrayContext : ApplicationContext
         };
         _app.Notification += (title, text) =>
         {
+            _balloonIsUpdate = false;
             _tray.BalloonTipTitle = title;
             _tray.BalloonTipText = string.IsNullOrEmpty(text) ? title : text;
             _tray.ShowBalloonTip(3000);
+        };
+        _app.UpdateAvailable += release =>
+        {
+            _balloonIsUpdate = true;
+            _tray.ShowBalloonTip(8000, "Atualização disponível",
+                $"A versão v{release.Version.ToString(3)} do DualDsense está pronta. Clique aqui para atualizar.", ToolTipIcon.Info);
+        };
+        _tray.BalloonTipClicked += (_, _) =>
+        {
+            if (_balloonIsUpdate)
+            {
+                InstallUpdate();
+            }
+        };
+        _app.Updates.Changed += () =>
+        {
+            var release = _app.Updates.Release;
+            _updateItem.Visible = release is not null && _app.Updates.State is Updates.UpdateState.Available or Updates.UpdateState.Failed;
+            _updateItem.Text = release is null ? "Atualizar o DualDsense" : $"Atualizar para a v{release.Version.ToString(3)}";
         };
 
         UpdateTray();
@@ -84,6 +108,14 @@ internal sealed class TrayContext : ApplicationContext
         {
             ShowWindow();
         }
+    }
+
+    /// <summary>Abre as Configurações (onde aparece o progresso) e instala a versão nova.</summary>
+    private void InstallUpdate()
+    {
+        ShowWindow();
+        _form?.ShowPage(UI.MainForm.SettingsPageIndex);
+        _ = _app.Updates.InstallAsync();
     }
 
     public void ShowWindow()

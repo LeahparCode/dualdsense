@@ -74,6 +74,7 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         // O tema precisa valer antes da primeira janela existir.
         ApplyTheme(SettingsStore.CreateDefault().Load().Theme);
+        DualDsense.App.Updates.Updater.CleanupAfterUpdate();
         Application.ThreadException += (_, e) => ReportCrash(e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportCrash(e.ExceptionObject as Exception);
 

@@ -116,6 +116,9 @@ public sealed record AppSettings
     /// <summary>Avisa quando a bateria chega a este nível (%). 0 = não avisar.</summary>
     public int LowBatteryWarning { get; set; } = 10;
 
+    /// <summary>Procura versões novas do DualDsense ao abrir e a cada poucas horas.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     public Profile GetActiveProfile() =>
         Profiles.FirstOrDefault(p => p.Name == ActiveProfile) ?? Profiles.FirstOrDefault() ?? new Profile();
 

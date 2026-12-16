@@ -21,6 +21,8 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Sem designer: os controles são montados em código, então a serialização do designer não se aplica. -->
     <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- A edição completa (com o .NET junto) se atualiza baixando a mesma edição. -->
+    <DefineConstants Condition="'$(SelfContained)' == 'true'">$(DefineConstants);SELF_CONTAINED</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

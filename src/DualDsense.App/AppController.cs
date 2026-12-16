@@ -3,6 +3,7 @@ using DualDsense.App.Bridge;
 using DualDsense.App.Devices;
 using DualDsense.App.Emulation;
 using DualDsense.App.Platform;
+using DualDsense.App.Updates;
 using DualDsense.Core.Protocol;
 using DualDsense.Core.Settings;
 
@@ -21,6 +22,8 @@ public sealed class AppController : IDisposable
     private readonly UdpBridge _udp;
     private readonly System.Threading.Timer _saveTimer;
     private readonly System.Threading.Timer _housekeepingTimer;
+    private readonly System.Threading.Timer _updateTimer;
+    private Version? _announcedUpdate;
     private TextFileBridge? _textFile;
     private AppSettings _settings;
 
@@ -33,6 +36,17 @@ public sealed class AppController : IDisposable
         _udp = new UdpBridge(UdpStatus, _hub.Dispatch);
         _saveTimer = new System.Threading.Timer(_ => SaveNow(), null, Timeout.Infinite, Timeout.Infinite);
         _housekeepingTimer = new System.Threading.Timer(_ => Housekeeping(), null, Timeout.Infinite, Timeout.Infinite);
+        Updates = new Updater(ui);
+        _updateTimer = new System.Threading.Timer(_ => _ = Updates.CheckAsync(automatic: true), null, Timeout.Infinite, Timeout.Infinite);
+        Updates.UpdateFound += release =>
+        {
+            // Avisa uma vez por versão; a página de Configurações continua mostrando o botão.
+            if (_announcedUpdate != release.Version)
+            {
+                _announcedUpdate = release.Version;
+                UpdateAvailable?.Invoke(release);
+            }
+        };
 
         _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
         _hub.SessionAdded += session => Post(() => _ = AnnounceWhenReadyAsync(session));
@@ -59,6 +73,11 @@ public sealed class AppController : IDisposable
     public event Action? GameActivity;
     public event Action<string, string>? Notification;
 
+    /// <summary>Uma versão nova do DualDsense foi encontrada (na thread da interface).</summary>
+    public event Action<DualDsense.Core.Updates.ReleaseInfo>? UpdateAvailable;
+
+    public Updater Updates { get; }
+
     public AppSettings Settings => _settings;
     public Profile ActiveProfile => _settings.GetActiveProfile();
     public IReadOnlyList<ControllerSession> Controllers => _hub.Sessions;
@@ -73,6 +92,7 @@ public sealed class AppController : IDisposable
         _hub.Start();
         ApplyUdp();
         _housekeepingTimer.Change(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        ScheduleUpdateChecks(TimeSpan.FromSeconds(20));
         if (StartupRegistration.IsEnabled() != _settings.StartWithWindows)
         {
             TrySetStartup(_settings.StartWithWindows);
@@ -100,6 +120,11 @@ public sealed class AppController : IDisposable
         if (before.GetActiveProfile() != _settings.GetActiveProfile())
         {
             _hub.ApplyProfile(_settings.GetActiveProfile());
+        }
+
+        if (before.CheckForUpdates != _settings.CheckForUpdates)
+        {
+            ScheduleUpdateChecks(TimeSpan.FromSeconds(3));
         }
 
         if (before.MuteButtonControlsWindowsMic && !_settings.MuteButtonControlsWindowsMic)
@@ -380,9 +405,15 @@ public sealed class AppController : IDisposable
 
     private void Post(Action action) => _ui.Post(_ => action(), null);
 
+    private void ScheduleUpdateChecks(TimeSpan first) =>
+        _updateTimer.Change(_settings.CheckForUpdates ? first : Timeout.InfiniteTimeSpan,
+            _settings.CheckForUpdates ? TimeSpan.FromHours(6) : Timeout.InfiniteTimeSpan);
+
     public void Dispose()
     {
         _housekeepingTimer.Dispose();
+        _updateTimer.Dispose();
+        Updates.Dispose();
         _saveTimer.Dispose();
         SaveNow();
         _textFile?.Dispose();
