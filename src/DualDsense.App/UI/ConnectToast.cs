@@ -303,7 +303,8 @@ internal sealed partial class ConnectToast : Form
     /// </summary>
     private void DrawBadge(Graphics g, float cx, float cy, float r, long t, float alpha)
     {
-        if (r < 1)
+        // No começo da animação de entrada o disco ainda é minúsculo: o GDI+ recusa arcos sem tamanho.
+        if (r < 6)
         {
             return;
         }
@@ -329,7 +330,7 @@ internal sealed partial class ConnectToast : Form
         }
 
         float entry = Math.Min(1, t / (float)(PopIn + Expand));
-        if (entry < 1)
+        if (entry is > 0 and < 1 && ring.Width > 2)
         {
             float sweep = (_content.Kind == ToastKind.Disconnected ? -360 : 360) * EaseOutCubic(entry);
             using var spark = new Pen(Color.FromArgb((int)(a * (1 - entry)), _ringLight), ringWidth * 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round };

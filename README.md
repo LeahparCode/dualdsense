@@ -85,6 +85,7 @@ No DualSense, os **LEDs de jogador** ficam no automático por padrão: cada cont
 - Iniciar com o Windows e abrir minimizado.
 - O botão de microfone do controle pode ligar e desligar o microfone do Windows.
 - Atalhos de teclado (**Ctrl+1** a **Ctrl+6** trocam de seção) e nomes acessíveis para leitores de tela.
+- Atualização automática com um clique, conferindo a integridade do arquivo baixado.
 
 ### Diagnóstico
 Se o controle não aparecer, a tela Controle explica o motivo em português (não pareado, pareado mas desconectado, erro de driver, outro programa usando o controle ou bloqueio do HidHide) e oferece a correção. O botão **Copiar diagnóstico** gera um relatório completo para pedir ajuda.
@@ -101,7 +102,7 @@ Se o controle não aparecer, a tela Controle explica o motivo em português (nã
 
 **Requisitos:** Windows 10 ou 11, 64 bits.
 
-**Atualizar:** é só abrir o `.exe` novo. Se uma versão anterior estiver rodando na bandeja, ela fecha sozinha e a nova assume.
+**Atualizar:** o DualDsense procura versões novas sozinho (ao abrir e a cada 6 horas) e avisa na bandeja. Um clique no aviso, no menu da bandeja ou em **Configurações → Atualizações** baixa a mesma edição que você usa (leve ou completa), confere o SHA-256 publicado na release e reabre o app já atualizado, sem perder configurações nem perfis. Também dá para abrir um `.exe` novo baixado à mão: se uma versão anterior estiver na bandeja, ela fecha sozinha e a nova assume.
 
 As configurações ficam em `%APPDATA%\DualDsense\settings.json`, num formato de texto legível que dá para copiar entre PCs.
 
