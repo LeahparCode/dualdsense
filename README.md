@@ -28,7 +28,7 @@ Foi pensado para três coisas:
 
 - **Ser leve.** O executável tem menos de 2 MB. Sem fundo animado, sem anúncios, sem serviço rodando à toa. Ao fechar a janela, ela é destruída de verdade e a memória volta para o Windows; só a ponte com o controle continua ativa.
 - **Ser simples.** Tudo em português, com explicação ao lado de cada opção. Se o controle não aparecer, o próprio app diz o motivo e oferece a solução.
-- **Ser bonito.** Tema escuro e claro, fotos reais dos controles no teste ao vivo e um aviso de conexão no estilo das conquistas do Xbox 360.
+- **Ser bonito.** Tema escuro e claro, fotos reais dos controles no teste ao vivo e avisos animados no estilo das conquistas do Xbox 360.
 
 ## Recursos
 
@@ -36,11 +36,22 @@ Foi pensado para três coisas:
 - **DualSense** e **DualSense Edge** (PlayStation 5).
 - **DualShock 4** de 1ª e 2ª geração e o adaptador sem fio da Sony (PlayStation 4).
 - Por **cabo USB** ou **Bluetooth**, com detecção automática ao conectar e desconectar e vários controles ao mesmo tempo.
+- Cada controle recebe um **número** (1, 2, 3…) ao conectar: a menor vaga livre, que volta a ficar livre quando ele sai.
+- Se um controle que está no Bluetooth for plugado no cabo para carregar, o app reconhece que é o mesmo e mantém uma conexão só (sem virar "controle 2" nem criar um segundo controle virtual nos jogos).
 
-### Aviso de conexão
-Ao conectar um controle, aparece no centro inferior da tela um aviso no estilo das conquistas do Xbox 360: o círculo surge, a pílula se estende com **"Controle conectado"** e o modelo do controle, um brilho passa por ela e, alguns segundos depois, ela se recolhe. Não rouba o foco do jogo e pode ser desligado em Configurações.
+### Avisos do controle
+Avisos animados no centro inferior da tela, no estilo das conquistas do Xbox 360: o círculo surge, a pílula se estende com o texto, um brilho passa por ela e, alguns segundos depois, ela se recolhe. O ícone mostra o **número do controle** em cima, o controle em silhueta no meio e a **bateria** embaixo.
 
-<p align="center"><img src="docs/telas/aviso.jpg" alt="Aviso Controle conectado"></p>
+| Aviso | Quando aparece |
+|---|---|
+| **DualSense conectado** / **DualShock 4 conectado**, com a bateria | Ao conectar um controle |
+| **DualSense desconectado**, com o número do controle que saiu | Quando o cabo sai, o Bluetooth cai ou o controle desliga |
+| **DualSense carregando**, com a carga atual | Ao ligar o controle no carregador |
+| **DualSense com bateria fraca** | Quando a bateria chega a 10% (ajustável) |
+
+Os avisos não roubam o foco do jogo, deixam os cliques passarem, aparecem em fila se acontecerem juntos e podem ser desligados em Configurações, onde também há um botão para ver um exemplo de cada um.
+
+<p align="center"><img src="docs/telas/avisos.jpg" alt="Avisos de controle conectado, carregando, bateria fraca e desconectado"></p>
 
 ### Teste ao vivo
 Fotos de frente e de cima do controle conectado, com cada botão acendendo quando é apertado: direcional, botões de ação, L1/R1, L2/R2 enchendo conforme a pressão, analógicos mostrando a posição, toques no touchpad, barra de luz e LEDs de jogador na cor real.
@@ -49,7 +60,9 @@ Fotos de frente e de cima do controle conectado, com cada botão acendendo quand
 Resistência, arma semiautomática e automática, arco, galope, máquina, vibração, predefinições de "muito suave" a "travado", e um modo avançado com valores crus. O efeito é aplicado na hora, enquanto você ajusta.
 
 ### Barra de luz
-Cor fixa, **arco-íris**, **respiração**, **alternar duas cores**, **piscar** e **mostrar bateria**, com ajuste de velocidade e brilho e uma prévia animada idêntica ao que o controle mostra. No DualSense também dá para escolher os LEDs de jogador e o LED do microfone.
+Cor fixa, **arco-íris**, **respiração**, **alternar duas cores**, **piscar** e **mostrar bateria**, com ajuste de velocidade e brilho e uma prévia animada idêntica ao que o controle mostra.
+
+No DualSense, os **LEDs de jogador** ficam no automático por padrão: cada controle acende o próprio número, como no PS5 (o controle 1 acende o padrão de jogador 1, o 2 o de jogador 2…). Também dá para fixar um padrão ou apagá-los, e escolher o LED do microfone.
 
 ### Emulação
 - **Xbox 360**, a escolha mais compatível com jogos de PC.
@@ -58,8 +71,8 @@ Cor fixa, **arco-íris**, **respiração**, **alternar duas cores**, **piscar** 
 - Integração opcional com o **HidHide**, para os jogos enxergarem só o controle virtual e não receberem comandos em dobro.
 
 ### Bateria e Bluetooth
-- Bateria desenhada na janela e no ícone da bandeja, com animação de carga quando está no carregador.
-- Aviso de bateria fraca.
+- Bateria desenhada na janela e no ícone da bandeja, em degraus de 10% (como o controle informa), com animação de carga quando está no carregador.
+- Avisos de "carregando" e de bateria fraca (em 10% por padrão).
 - Desligamento automático do controle Bluetooth depois de alguns minutos parado, e botão para desligá-lo na hora.
 
 ### Jogos e mods
@@ -137,10 +150,10 @@ src/DualDsense.Core      protocolos e lógica, sem dependência do Windows
   Triggers/              efeitos dos gatilhos adaptativos
   Emulation/             mapeamento Xbox 360 e relatório do DualShock 4 virtual
   GameBridge/            UDP e arquivo de texto dos jogos
-  Control/               composição perfil + jogo, efeitos de luz, diagnóstico
+  Control/               composição perfil + jogo, efeitos de luz, alertas de bateria, diagnóstico
   Settings/              perfis e configurações em JSON
   Graphics/              leitor de caminhos vetoriais
-src/DualDsense.App       app Windows: HID, ViGEm, bandeja, interface, aviso de conexão
+src/DualDsense.App       app Windows: HID, ViGEm, bandeja, interface, avisos do controle
 tests/DualDsense.Tests   testes do núcleo
 tools/                   ícone, posições dos botões nas fotos, preparo das fotos, teste de fumaça
 ```
