@@ -57,18 +57,19 @@ internal sealed class TrayContext : ApplicationContext
         _app.ControllersChanged += UpdateTray;
         _app.SettingsChanged += UpdateTray;
         _app.SettingsChanged += OnThemeMaybeChanged;
-        _app.ControllerConnected += session =>
+        _app.ControllerConnected += session => Toast(ToastMessages.Connected(session));
+        _app.ControllerDisconnected += (productName, slot) => Toast(ToastMessages.Disconnected(productName, slot));
+        _app.ControllerCharging += session => Toast(ToastMessages.Charging(session));
+        _app.ControllerLowBattery += session =>
         {
             if (_app.Settings.ShowConnectToast)
             {
-                ConnectToast.Present("Controle conectado", session.Device.ProductName);
+                ConnectToast.Present(ToastMessages.LowBattery(session));
             }
-        };
-        _app.ControllerDisconnected += productName =>
-        {
-            if (_app.Settings.ShowConnectToast)
+            else
             {
-                ConnectToast.Present("Controle desconectado", productName, connected: false);
+                // Com os avisos desligados, bateria fraca ainda merece um alerta discreto do Windows.
+                _tray.ShowBalloonTip(4000, "Bateria fraca", $"O {session.Device.ProductName} está com {session.Device.State.BatteryPercent}% de bateria.", ToolTipIcon.Warning);
             }
         };
         _app.Notification += (title, text) =>
@@ -141,6 +142,14 @@ internal sealed class TrayContext : ApplicationContext
         _form.WindowState = state;
         _form.ShowPage(page);
         old.Close();
+    }
+
+    private void Toast(ToastContent content)
+    {
+        if (_app.Settings.ShowConnectToast)
+        {
+            ConnectToast.Present(content);
+        }
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)

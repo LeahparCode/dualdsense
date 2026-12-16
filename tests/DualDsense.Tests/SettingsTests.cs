@@ -107,6 +107,20 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Old_default_low_battery_warning_moves_to_ten_percent()
+    {
+        var old = new AppSettings { SchemaVersion = 1, LowBatteryWarning = 15 }.Normalize();
+        Assert.Equal(10, old.LowBatteryWarning);
+        Assert.Equal(AppSettings.CurrentSchema, old.SchemaVersion);
+
+        var custom = new AppSettings { SchemaVersion = 1, LowBatteryWarning = 25 }.Normalize();
+        Assert.Equal(25, custom.LowBatteryWarning);
+
+        var chosen = new AppSettings { SchemaVersion = 2, LowBatteryWarning = 15 }.Normalize();
+        Assert.Equal(15, chosen.LowBatteryWarning);
+    }
+
+    [Fact]
     public void Normalize_fixes_bad_values()
     {
         var settings = new AppSettings

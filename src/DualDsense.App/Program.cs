@@ -109,8 +109,10 @@ internal static class Program
         using var context = new TrayContext(app, showWindow);
         if (options.DemoToast)
         {
-            ConnectToast.Present("Controle conectado", "DualSense");
-            ConnectToast.Present("Controle desconectado", "DualShock 4", connected: false);
+            foreach (var example in ToastMessages.Examples("DualSense"))
+            {
+                ConnectToast.Present(example);
+            }
         }
 
         using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);

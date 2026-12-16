@@ -21,7 +21,6 @@ public sealed class AppController : IDisposable
     private readonly UdpBridge _udp;
     private readonly System.Threading.Timer _saveTimer;
     private readonly System.Threading.Timer _housekeepingTimer;
-    private readonly HashSet<string> _lowBatteryWarned = new(StringComparer.OrdinalIgnoreCase);
     private TextFileBridge? _textFile;
     private AppSettings _settings;
 
@@ -36,8 +35,8 @@ public sealed class AppController : IDisposable
         _housekeepingTimer = new System.Threading.Timer(_ => Housekeeping(), null, Timeout.Infinite, Timeout.Infinite);
 
         _hub.SessionsChanged += () => Post(() => ControllersChanged?.Invoke());
-        _hub.SessionAdded += session => Post(() => ControllerConnected?.Invoke(session));
-        _hub.SessionRemoved += session => Post(() => ControllerDisconnected?.Invoke(session.Device.ProductName));
+        _hub.SessionAdded += session => Post(() => _ = AnnounceWhenReadyAsync(session));
+        _hub.SessionRemoved += session => Post(() => ControllerDisconnected?.Invoke(session.Device.ProductName, session.PlayerSlot));
         _hub.BatteryChanged += OnBatteryChanged;
         _hub.MuteButtonPressed += OnMuteButtonPressed;
         _udp.PacketReceived += () => Post(() => GameActivity?.Invoke());
@@ -48,8 +47,14 @@ public sealed class AppController : IDisposable
     /// <summary>Um controle novo foi conectado (na thread da interface).</summary>
     public event Action<ControllerSession>? ControllerConnected;
 
-    /// <summary>Um controle foi desconectado; recebe o nome do modelo (na thread da interface).</summary>
-    public event Action<string>? ControllerDisconnected;
+    /// <summary>Um controle foi desconectado; recebe o nome do modelo e o número dele (na thread da interface).</summary>
+    public event Action<string, int>? ControllerDisconnected;
+
+    /// <summary>Um controle foi ligado ao carregador (na thread da interface).</summary>
+    public event Action<ControllerSession>? ControllerCharging;
+
+    /// <summary>A bateria de um controle chegou ao limite de aviso (na thread da interface).</summary>
+    public event Action<ControllerSession>? ControllerLowBattery;
     public event Action? SettingsChanged;
     public event Action? GameActivity;
     public event Action<string, string>? Notification;
@@ -278,31 +283,34 @@ public sealed class AppController : IDisposable
     private void OnBatteryChanged(ControllerSession session)
     {
         var state = session.Device.State;
-        int threshold = _settings.LowBatteryWarning;
-        string key = session.Device.DevicePath;
-
-        if (state.BatteryStatus != BatteryStatus.Discharging || state.BatteryPercent > threshold + 5)
+        var alert = session.BatteryAlerts.Update(state.BatteryPercent, state.BatteryStatus, _settings.LowBatteryWarning);
+        if (alert == Core.Control.BatteryAlert.ChargingStarted)
         {
-            lock (_lowBatteryWarned)
-            {
-                _lowBatteryWarned.Remove(key);
-            }
+            Post(() => ControllerCharging?.Invoke(session));
         }
-        else if (threshold > 0 && state.BatteryPercent <= threshold)
+        else if (alert == Core.Control.BatteryAlert.LowBattery)
         {
-            bool first;
-            lock (_lowBatteryWarned)
-            {
-                first = _lowBatteryWarned.Add(key);
-            }
-
-            if (first)
-            {
-                Post(() => Notification?.Invoke("Bateria fraca", $"O {session.Device.ProductName} está com {state.BatteryPercent}% de bateria."));
-            }
+            Post(() => ControllerLowBattery?.Invoke(session));
         }
 
         Post(() => ControllersChanged?.Invoke());
+    }
+
+    /// <summary>
+    /// Avisa a conexão só depois da primeira leitura de bateria (até 2 s), para o aviso já mostrar a carga.
+    /// No Bluetooth a primeira leitura completa costuma chegar logo depois de abrir.
+    /// </summary>
+    private async Task AnnounceWhenReadyAsync(ControllerSession session)
+    {
+        for (int i = 0; i < 20 && session.Device.State.BatteryPercent < 0; i++)
+        {
+            await Task.Delay(100);
+        }
+
+        if (Controllers.Contains(session))
+        {
+            ControllerConnected?.Invoke(session);
+        }
     }
 
     private void OnMuteButtonPressed(ControllerSession session)

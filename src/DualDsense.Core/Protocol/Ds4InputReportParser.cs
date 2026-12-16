@@ -83,12 +83,12 @@ public static class Ds4InputReportParser
         {
             // No cabo: 0-9 carregando, 10 cheio, 11 = carga terminada/sem bateria.
             batteryStatus = level < 10 ? BatteryStatus.Charging : BatteryStatus.Full;
-            percent = level < 10 ? level * 10 + 5 : 100;
+            percent = level < 10 ? level * 10 : 100;
         }
         else
         {
             batteryStatus = BatteryStatus.Discharging;
-            percent = Math.Min(level * 10 + 5, 100);
+            percent = Math.Min(level * 10, 100);
         }
 
         return new ControllerState

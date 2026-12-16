@@ -76,7 +76,10 @@ public enum AppTheme
 /// <summary>Configurações gerais do aplicativo, salvas em %APPDATA%\DualDsense\settings.json.</summary>
 public sealed record AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = CurrentSchema;
+
+    /// <summary>2: aviso de bateria fraca passou de 15% para 10%.</summary>
+    public const int CurrentSchema = 2;
 
     /// <summary>Tema da interface.</summary>
     public AppTheme Theme { get; set; } = AppTheme.Dark;
@@ -108,7 +111,7 @@ public sealed record AppSettings
     public bool ShowConnectToast { get; set; } = true;
 
     /// <summary>Avisa quando a bateria chega a este nível (%). 0 = não avisar.</summary>
-    public int LowBatteryWarning { get; set; } = 15;
+    public int LowBatteryWarning { get; set; } = 10;
 
     public Profile GetActiveProfile() =>
         Profiles.FirstOrDefault(p => p.Name == ActiveProfile) ?? Profiles.FirstOrDefault() ?? new Profile();
@@ -140,7 +143,9 @@ public sealed record AppSettings
             ActiveProfile = active,
             UdpPort = UdpPort is > 0 and <= 65535 ? UdpPort : GameBridge.UdpProtocol.DefaultPort,
             IdleDisconnectMinutes = Math.Clamp(IdleDisconnectMinutes, 0, 240),
-            LowBatteryWarning = Math.Clamp(LowBatteryWarning, 0, 50),
+            // Quem estava com o padrão antigo (15%) passa para o novo (10%).
+            LowBatteryWarning = SchemaVersion < 2 && LowBatteryWarning == 15 ? 10 : Math.Clamp(LowBatteryWarning, 0, 50),
+            SchemaVersion = CurrentSchema,
             Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.Dark,
         };
     }

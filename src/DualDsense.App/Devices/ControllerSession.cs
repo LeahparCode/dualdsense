@@ -36,6 +36,12 @@ public sealed class ControllerSession : IDisposable
 
     public DateTime ConnectedAt { get; } = DateTime.Now;
 
+    /// <summary>Número do controle (1, 2, 3...), dado pelo <see cref="ControllerHub"/> ao conectar.</summary>
+    public int PlayerSlot { get; set; }
+
+    /// <summary>Decide quando avisar "carregando" e "bateria fraca" para este controle.</summary>
+    public BatteryAlerts BatteryAlerts { get; } = new();
+
     public EmulationMode ActiveEmulation
     {
         get
@@ -72,10 +78,18 @@ public sealed class ControllerSession : IDisposable
         session.Device = device;
         device.StateReceived += session.OnState;
         device.Disconnected += _ => session.Disconnected?.Invoke(session);
-        session.UpdateEmulation(profile.Emulation);
-        device.Start();
-        session.UpdateAnimationTimer();
         return session;
+    }
+
+    /// <summary>
+    /// Começa a conversar com o controle (controle virtual, luzes, leitura). Separado da abertura para o
+    /// <see cref="ControllerHub"/> conferir antes se não é o mesmo controle já conectado por outra conexão.
+    /// </summary>
+    public void Start()
+    {
+        UpdateEmulation(_profile.Emulation);
+        Device.Start();
+        UpdateAnimationTimer();
     }
 
     public void ApplyProfile(Profile profile)

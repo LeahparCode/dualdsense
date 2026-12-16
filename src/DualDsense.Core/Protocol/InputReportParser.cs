@@ -81,7 +81,8 @@ public static class InputReportParser
             0x2 => BatteryStatus.Full,
             _ => BatteryStatus.Unknown,
         };
-        int percent = batteryStatus == BatteryStatus.Full ? 100 : Math.Min(level * 10 + 5, 100);
+        // O controle informa a carga em degraus de 0 a 10; mostramos o degrau (0%, 10%, ... 100%).
+        int percent = batteryStatus == BatteryStatus.Full ? 100 : Math.Min(level * 10, 100);
 
         return new ControllerState
         {

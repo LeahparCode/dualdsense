@@ -47,7 +47,7 @@ public class DualShock4Tests
         Assert.Equal(-42, s.GyroX);
         Assert.Equal(8100, s.AccelZ);
         Assert.Equal(16000u, s.SensorTimestamp);
-        Assert.Equal(65, s.BatteryPercent);
+        Assert.Equal(60, s.BatteryPercent);
         Assert.Equal(BatteryStatus.Discharging, s.BatteryStatus);
         Assert.True(s.Touch1.Active);
         Assert.Equal(2, s.Touch1.Id);
@@ -66,7 +66,7 @@ public class DualShock4Tests
         Assert.True(Ds4InputReportParser.TryParse(report, ConnectionType.Bluetooth, out var s));
         Assert.Equal(10, s.LeftX);
         Assert.True(s.IsPressed(Buttons.Cross));
-        Assert.Equal(65, s.BatteryPercent);
+        Assert.Equal(60, s.BatteryPercent);
     }
 
     [Fact]
@@ -84,11 +84,12 @@ public class DualShock4Tests
     }
 
     [Theory]
-    [InlineData(0x15, 55, BatteryStatus.Charging)]
+    [InlineData(0x15, 50, BatteryStatus.Charging)]
     [InlineData(0x1A, 100, BatteryStatus.Full)]
     [InlineData(0x1B, 100, BatteryStatus.Full)]
     [InlineData(0x0A, 100, BatteryStatus.Discharging)]
-    [InlineData(0x00, 5, BatteryStatus.Discharging)]
+    [InlineData(0x00, 0, BatteryStatus.Discharging)]
+    [InlineData(0x01, 10, BatteryStatus.Discharging)]
     public void Battery_status_on_and_off_the_cable(byte status, int percent, BatteryStatus expected)
     {
         var report = new byte[64];

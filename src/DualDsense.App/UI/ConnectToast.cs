@@ -4,6 +4,18 @@ using System.Runtime.InteropServices;
 
 namespace DualDsense.App.UI;
 
+/// <summary>Tipo de aviso: muda a cor do anel e os detalhes do ícone.</summary>
+internal enum ToastKind
+{
+    Connected,
+    Disconnected,
+    Charging,
+    LowBattery,
+}
+
+/// <summary>O que o aviso mostra: título, linha de baixo, número do controle e bateria (-1 = desconhecida).</summary>
+internal sealed record ToastContent(ToastKind Kind, string Title, string Subtitle, int PlayerSlot, int BatteryPercent, bool Charging);
+
 /// <summary>
 /// Aviso de "Controle conectado" no estilo das conquistas do Xbox 360: o círculo com o ícone
 /// aparece primeiro, a pílula se estende revelando o texto, um brilho passa por ela e, depois de
@@ -20,7 +32,7 @@ internal sealed partial class ConnectToast : Form
     private const int PopOut = 220;
     private const int Total = PopIn + Expand + Hold + Collapse + PopOut;
 
-    private static readonly Queue<(string Title, string Subtitle, bool Connected)> Pending = new();
+    private static readonly Queue<ToastContent> Pending = new();
     private static ConnectToast? _current;
 
     private readonly string _title;
@@ -33,18 +45,22 @@ internal sealed partial class ConnectToast : Form
     private readonly Font _titleFont;
     private readonly Font _subtitleFont;
 
-    // Conectado: anel e silhueta na cor do app. Desconectado: em cinza, com o anel girando ao contrário.
-    private readonly bool _connectedStyle;
-    private readonly Color _accent;
-    private readonly Color _accentLight;
+    private readonly ToastContent _content;
+    private readonly Color _ring;
+    private readonly Color _ringLight;
 
-    private ConnectToast(string title, string subtitle, bool connected)
+    private ConnectToast(ToastContent content)
     {
-        _connectedStyle = connected;
-        _accent = connected ? Theme.Accent : Color.FromArgb(112, 120, 138);
-        _accentLight = connected ? Theme.AccentHover : Color.FromArgb(168, 175, 190);
-        _title = title;
-        _subtitle = subtitle;
+        _content = content;
+        _title = content.Title;
+        _subtitle = content.Subtitle;
+        (_ring, _ringLight) = content.Kind switch
+        {
+            ToastKind.Disconnected => (Color.FromArgb(112, 120, 138), Color.FromArgb(150, 156, 170)),
+            ToastKind.Charging => (Theme.Accent, Theme.AccentHover),
+            ToastKind.LowBattery => (Color.FromArgb(232, 150, 40), Color.FromArgb(250, 190, 90)),
+            _ => (Color.FromArgb(200, 204, 212), Color.FromArgb(250, 251, 253)),
+        };
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         TopMost = true;
@@ -60,7 +76,7 @@ internal sealed partial class ConnectToast : Form
         _subtitleFont = new Font(Theme.Body.FontFamily, 19 * _scale, FontStyle.Regular, GraphicsUnit.Pixel);
 
         // Largura: círculo + texto mais longo + folga.
-        int textWidth = Math.Max(TextRenderer.MeasureText(title, _titleFont).Width, TextRenderer.MeasureText(subtitle, _subtitleFont).Width);
+        int textWidth = Math.Max(TextRenderer.MeasureText(_title, _titleFont).Width, TextRenderer.MeasureText(_subtitle, _subtitleFont).Width);
         _fullWidth = _height + textWidth + (int)(40 * _scale);
 
         var area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1280, 720);
@@ -70,22 +86,21 @@ internal sealed partial class ConnectToast : Form
     }
 
     /// <summary>Mostra o aviso (ou põe na fila, se já houver um na tela). Chame na thread da interface.</summary>
-    public static void Present(string title, string subtitle, bool connected = true)
+    public static void Present(ToastContent content)
     {
         if (_current is not null)
         {
-            Pending.Enqueue((title, subtitle, connected));
+            Pending.Enqueue(content);
             return;
         }
 
-        _current = new ConnectToast(title, subtitle, connected);
+        _current = new ConnectToast(content);
         _current.FormClosed += (_, _) =>
         {
             _current = null;
             if (Pending.Count > 0)
             {
-                var (nextTitle, nextSubtitle, nextConnected) = Pending.Dequeue();
-                Present(nextTitle, nextSubtitle, nextConnected);
+                Present(Pending.Dequeue());
             }
         };
         _current.Show();
@@ -282,7 +297,10 @@ internal sealed partial class ConnectToast : Form
         g.Restore(saved);
     }
 
-    /// <summary>Círculo com anel na cor do DualDsense e o controle em silhueta; o anel gira na entrada.</summary>
+    /// <summary>
+    /// Ícone redondo: disco escuro com anel claro (girando na entrada), o número do controle em cima,
+    /// o controle em silhueta no meio e a bateria embaixo.
+    /// </summary>
     private void DrawBadge(Graphics g, float cx, float cy, float r, long t, float alpha)
     {
         if (r < 1)
@@ -293,59 +311,115 @@ internal sealed partial class ConnectToast : Form
         var outer = new RectangleF(cx - r, cy - r, r * 2, r * 2);
         int a = (int)(255 * alpha);
 
-        // Disco escuro com borda prateada.
         using (var disc = new PathGradientBrush(EllipsePath(outer)))
         {
-            disc.CenterColor = Color.FromArgb(a, 58, 60, 66);
-            disc.SurroundColors = [Color.FromArgb(a, 18, 19, 22)];
+            disc.CenterColor = Color.FromArgb(a, 52, 54, 60);
+            disc.SurroundColors = [Color.FromArgb(a, 20, 21, 24)];
             g.FillEllipse(disc, outer);
         }
 
-        using (var rim = new Pen(Color.FromArgb(a, 205, 208, 214), 2f * _scale))
+        // Anel: inteiro e claro como no print, com um trecho brilhante que dá uma volta na entrada.
+        float ringWidth = Math.Max(2f, r * 0.075f);
+        var ring = RectangleF.Inflate(outer, -ringWidth * 1.6f, -ringWidth * 1.6f);
+        using (var glow = new Pen(Color.FromArgb((int)(70 * alpha), _ring), ringWidth * 3))
+        using (var ringPen = new Pen(Color.FromArgb(a, _ring), ringWidth))
         {
-            g.DrawEllipse(rim, outer);
+            g.DrawEllipse(glow, ring);
+            g.DrawEllipse(ringPen, ring);
         }
 
-        // Anel em gomos na cor de destaque, girando na entrada (como o anel verde do Xbox).
-        float ringWidth = r * 0.16f;
-        var ring = RectangleF.Inflate(outer, -ringWidth * 1.2f, -ringWidth * 1.2f);
-        float spin = (_connectedStyle ? 360 : -360) * EaseOutCubic(Math.Min(1, t / (float)(PopIn + Expand)));
-        using (var glowPen = new Pen(Color.FromArgb((int)(90 * alpha), _accent), ringWidth * 2.2f))
-        using (var ringPen = new Pen(Color.FromArgb(a, _accentLight), ringWidth) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        float entry = Math.Min(1, t / (float)(PopIn + Expand));
+        if (entry < 1)
         {
-            for (int i = 0; i < 4; i++)
-            {
-                float start = spin + i * 90 + 12;
-                g.DrawArc(glowPen, ring, start, 66);
-                g.DrawArc(ringPen, ring, start, 66);
-            }
+            float sweep = (_content.Kind == ToastKind.Disconnected ? -360 : 360) * EaseOutCubic(entry);
+            using var spark = new Pen(Color.FromArgb((int)(a * (1 - entry)), _ringLight), ringWidth * 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            g.DrawArc(spark, ring, -90 + sweep, 70);
         }
 
-        // Controle genérico em silhueta, na cor de destaque, com brilho.
-        float size = r * 1.05f;
-        using var pad = ControllerSilhouette(cx, cy + r * 0.04f, size);
-        using (var glow = new Pen(Color.FromArgb((int)(110 * alpha), _accent), 3.5f * _scale) { LineJoin = LineJoin.Round })
+        var glyph = _content.Kind == ToastKind.Disconnected ? Color.FromArgb(a, 170, 176, 190) : Color.FromArgb(a, 246, 247, 250);
+
+        // Número do controle, em cima.
+        if (_content.PlayerSlot > 0)
         {
-            g.DrawPath(glow, pad);
+            using var numberFont = new Font(Theme.Body.FontFamily, r * 0.36f, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var brush = new SolidBrush(glyph);
+            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString(_content.PlayerSlot.ToString(System.Globalization.CultureInfo.InvariantCulture), numberFont, brush,
+                new RectangleF(cx - r, cy - r * 0.78f, r * 2, r * 0.5f), format);
         }
 
-        using (var fill = new LinearGradientBrush(pad.GetBounds(), Color.FromArgb(a, _accentLight), Color.FromArgb(a, _accent), LinearGradientMode.Vertical))
+        // Controle em silhueta, no meio.
+        float size = r * 0.92f;
+        using (var pad = ControllerSilhouette(cx, cy - r * 0.02f, size))
+        using (var fill = new SolidBrush(glyph))
         {
             g.FillPath(fill, pad);
         }
 
-        // Detalhes vazados: direcional, botões e analógicos.
-        using var cut = new SolidBrush(Color.FromArgb(a, 24, 26, 30));
-        float u = size / 10f;
-        g.FillRectangle(cut, cx - u * 3.15f, cy - u * 0.55f, u * 1.5f, u * 0.5f);
-        g.FillRectangle(cut, cx - u * 2.65f, cy - u * 1.05f, u * 0.5f, u * 1.5f);
-        foreach (var (dx, dy) in new[] { (2.4f, -1.05f), (3.0f, -0.45f), (2.4f, 0.15f), (1.8f, -0.45f) })
+        using (var cut = new SolidBrush(Color.FromArgb(a, 30, 31, 36)))
         {
-            g.FillEllipse(cut, cx + u * dx - u * 0.26f, cy + u * dy - u * 0.26f, u * 0.52f, u * 0.52f);
+            float u = size / 10f;
+            float y = cy - r * 0.02f;
+            g.FillRectangle(cut, cx - u * 3.15f, y - u * 0.55f, u * 1.5f, u * 0.5f);
+            g.FillRectangle(cut, cx - u * 2.65f, y - u * 1.05f, u * 0.5f, u * 1.5f);
+            foreach (var (dx, dy) in new[] { (2.4f, -1.05f), (3.0f, -0.45f), (2.4f, 0.15f), (1.8f, -0.45f) })
+            {
+                g.FillEllipse(cut, cx + u * dx - u * 0.26f, y + u * dy - u * 0.26f, u * 0.52f, u * 0.52f);
+            }
         }
 
-        g.FillEllipse(cut, cx - u * 1.55f, cy + u * 0.55f, u * 0.95f, u * 0.95f);
-        g.FillEllipse(cut, cx + u * 0.6f, cy + u * 0.55f, u * 0.95f, u * 0.95f);
+        DrawBattery(g, cx, cy + r * 0.56f, r, alpha, glyph);
+    }
+
+    /// <summary>Bateria pequena embaixo do controle: nível colorido, raio carregando, "?" se desconhecida.</summary>
+    private void DrawBattery(Graphics g, float cx, float cy, float r, float alpha, Color outline)
+    {
+        int a = (int)(255 * alpha);
+        float w = r * 0.62f, h = r * 0.30f;
+        var body = new RectangleF(cx - w / 2 - r * 0.03f, cy - h / 2, w, h);
+        var tip = new RectangleF(body.Right + 1, cy - h * 0.2f, Math.Max(1.5f, r * 0.05f), h * 0.4f);
+
+        using (var pen = new Pen(outline, Math.Max(1.2f, r * 0.045f)))
+        using (var path = Theme.RoundedRect(body, h * 0.25f))
+        using (var tipBrush = new SolidBrush(outline))
+        {
+            g.DrawPath(pen, path);
+            g.FillRectangle(tipBrush, tip);
+        }
+
+        int percent = _content.BatteryPercent;
+        var inner = RectangleF.Inflate(body, -r * 0.055f, -r * 0.055f);
+        if (percent < 0)
+        {
+            using var font = new Font(Theme.Body.FontFamily, h * 0.78f, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var brush = new SolidBrush(outline);
+            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString("?", font, brush, body, format);
+            return;
+        }
+
+        Color level = _content.Kind == ToastKind.Disconnected
+            ? Color.FromArgb(a, 150, 156, 170)
+            : percent <= 10 ? Color.FromArgb(a, Theme.Bad) : percent <= 30 ? Color.FromArgb(a, Theme.Warn) : Color.FromArgb(a, 70, 214, 140);
+        float fraction = Math.Clamp(percent / 100f, 0.06f, 1f);
+        using (var fill = new SolidBrush(level))
+        {
+            g.FillRectangle(fill, inner.X, inner.Y, inner.Width * fraction, inner.Height);
+        }
+
+        if (_content.Charging)
+        {
+            float s = h / 10f;
+            PointF[] bolt =
+            [
+                new(cx + 1 * s, cy - 4.5f * s), new(cx - 2.5f * s, cy + 0.5f * s), new(cx - 0.2f * s, cy + 0.5f * s),
+                new(cx - 1 * s, cy + 4.5f * s), new(cx + 2.5f * s, cy - 0.5f * s), new(cx + 0.2f * s, cy - 0.5f * s),
+            ];
+            using var boltBrush = new SolidBrush(Color.FromArgb(a, 255, 255, 255));
+            using var boltEdge = new Pen(Color.FromArgb(a, 20, 21, 24), Math.Max(0.8f, s * 0.6f));
+            g.DrawPolygon(boltEdge, bolt);
+            g.FillPolygon(boltBrush, bolt);
+        }
     }
 
     /// <summary>Silhueta de controle genérico: corpo arredondado com duas empunhaduras.</summary>

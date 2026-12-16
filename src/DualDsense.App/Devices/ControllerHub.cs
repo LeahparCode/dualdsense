@@ -24,6 +24,10 @@ public sealed class ControllerHub : IDisposable
     private readonly System.Threading.Timer _rescanTimer;
     private Profile _profile;
     private readonly Dictionary<string, DeviceProbe> _probes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly PlayerSlots _slots = new();
+
+    // Conexões que são o mesmo controle de outra já aberta: só tentamos de novo quando algo conecta ou desconecta.
+    private readonly HashSet<string> _duplicatePaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
     private int _scanning;
     private int _ticksSinceRetry;
@@ -154,6 +158,7 @@ public sealed class ControllerHub : IDisposable
         {
             // Um aparelho novo pode ter liberado o acesso: tenta de novo os que falharam.
             _failedPaths.Clear();
+            _duplicatePaths.Clear();
         }
 
         // Agrupa a rajada de eventos que o Windows manda ao conectar.
@@ -220,7 +225,7 @@ public sealed class ControllerHub : IDisposable
         {
             lock (_gate)
             {
-                if (_disposed || _failedPaths.Contains(hid.DevicePath) ||
+                if (_disposed || _failedPaths.Contains(hid.DevicePath) || _duplicatePaths.Contains(hid.DevicePath) ||
                     _sessions.Any(s => string.Equals(s.Device.DevicePath, hid.DevicePath, StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
@@ -241,6 +246,33 @@ public sealed class ControllerHub : IDisposable
                 error = $"falha ao iniciar: {ex.GetType().Name}: {ex.Message}";
             }
 
+            // O mesmo controle por cabo e Bluetooth ao mesmo tempo (ex.: ligado no Bluetooth e plugado para
+            // carregar) aparece como dois aparelhos. Fica uma conexão só, senão ele viraria "controle 2"
+            // e criaria um segundo controle virtual nos jogos.
+            if (session?.Device.BluetoothAddress is { } address &&
+                Sessions.Any(s => s.Device.BluetoothAddress == address))
+            {
+                session.Dispose();
+                session = null;
+                result = ProbeResult.Ignored;
+                error = "ignorado: é o mesmo controle que já está conectado por outra conexão";
+            }
+
+            if (session is not null)
+            {
+                try
+                {
+                    session.Start();
+                }
+                catch (Exception ex)
+                {
+                    session.Dispose();
+                    session = null;
+                    result = ProbeResult.Failed;
+                    error = $"falha ao iniciar: {ex.GetType().Name}: {ex.Message}";
+                }
+            }
+
             var probe = Probe(hid, result, session is null ? error ?? "não foi possível abrir" : "aberto");
             lock (_gate)
             {
@@ -248,7 +280,7 @@ public sealed class ControllerHub : IDisposable
                 _probes[hid.DevicePath] = probe;
                 if (session is null)
                 {
-                    _failedPaths.Add(hid.DevicePath);
+                    (result == ProbeResult.Ignored ? _duplicatePaths : _failedPaths).Add(hid.DevicePath);
                     continue;
                 }
 
@@ -258,6 +290,7 @@ public sealed class ControllerHub : IDisposable
                     return;
                 }
 
+                session.PlayerSlot = _slots.Take();
                 session.Disconnected += OnSessionDisconnected;
                 session.BatteryChanged += s => BatteryChanged?.Invoke(s);
                 session.MuteButtonPressed += s => MuteButtonPressed?.Invoke(s);
@@ -309,6 +342,7 @@ public sealed class ControllerHub : IDisposable
         session.Dispose();
         if (removed)
         {
+            _slots.Release(session.PlayerSlot);
             SessionRemoved?.Invoke(session);
             SessionsChanged?.Invoke();
         }

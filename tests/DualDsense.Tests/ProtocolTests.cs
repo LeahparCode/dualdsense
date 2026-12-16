@@ -58,7 +58,7 @@ public class ProtocolTests
         Assert.Equal(0x780, s.Touch1.X);
         Assert.Equal(0x214, s.Touch1.Y);
         Assert.False(s.Touch2.Active);
-        Assert.Equal(75, s.BatteryPercent);
+        Assert.Equal(70, s.BatteryPercent);
         Assert.Equal(BatteryStatus.Charging, s.BatteryStatus);
         Assert.True(s.HeadphonesConnected);
         Assert.True(s.IsFullReport);

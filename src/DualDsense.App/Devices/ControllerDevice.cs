@@ -128,8 +128,11 @@ public sealed class ControllerDevice : IDisposable
         }
     }
 
+    private bool _started;
+
     public void Start()
     {
+        _started = true;
         if (_builder.BuildInitialReport() is { } initial)
         {
             TryWrite(initial);
@@ -399,7 +402,7 @@ public sealed class ControllerDevice : IDisposable
 
         _cts.Cancel();
         _writeSignal.Set();
-        if (_disconnectRaised == 0)
+        if (_started && _disconnectRaised == 0)
         {
             SendNeutralOutput();
         }
